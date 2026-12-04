@@ -1,5 +1,4 @@
 import { usePage } from '@inertiajs/react';
-import { GraduationCap } from 'lucide-react';
 
 export default function AppLogo() {
     const { auth } = usePage().props;
@@ -7,9 +6,11 @@ export default function AppLogo() {
 
     return (
         <>
-            <div className="flex aspect-square size-9 shrink-0 items-center justify-center rounded-xl bg-[#1e40af] text-white shadow-xs">
-                <GraduationCap className="size-5" />
-            </div>
+            <img
+                src="/logo-smk-al-madani.png"
+                alt="Logo SMK Al-Madani"
+                className="aspect-square size-9 shrink-0 object-contain"
+            />
             <div className="ml-1.5 grid flex-1 text-left group-data-[collapsible=icon]:hidden">
                 <span className="truncate text-base leading-tight font-extrabold tracking-tight text-[#1e3a8a] dark:text-white">
                     MyMadani

@@ -7,7 +7,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
@@ -51,23 +50,12 @@ export default function Login({ status, canResetPassword }: Props) {
                             </div>
 
                             <div className="grid gap-1.5">
-                                <div className="flex items-center">
-                                    <Label
-                                        htmlFor="password"
-                                        className="text-xs font-semibold tracking-wider text-slate-500 uppercase"
-                                    >
-                                        Password
-                                    </Label>
-                                    {canResetPassword && (
-                                        <TextLink
-                                            href={request()}
-                                            className="ml-auto text-xs text-[#2563eb]"
-                                            tabIndex={5}
-                                        >
-                                            Lupa Password?
-                                        </TextLink>
-                                    )}
-                                </div>
+                                <Label
+                                    htmlFor="password"
+                                    className="text-xs font-semibold tracking-wider text-slate-500 uppercase"
+                                >
+                                    Password
+                                </Label>
                                 <PasswordInput
                                     id="password"
                                     name="password"
@@ -80,18 +68,30 @@ export default function Login({ status, canResetPassword }: Props) {
                                 <InputError message={errors.password} />
                             </div>
 
-                            <div className="flex items-center space-x-2.5">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
-                                />
-                                <Label
-                                    htmlFor="remember"
-                                    className="text-xs text-slate-600 dark:text-slate-300"
-                                >
-                                    Ingat sesi masuk saya
-                                </Label>
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center space-x-2.5">
+                                    <Checkbox
+                                        id="remember"
+                                        name="remember"
+                                        tabIndex={3}
+                                    />
+                                    <Label
+                                        htmlFor="remember"
+                                        className="text-xs text-slate-600 dark:text-slate-300"
+                                    >
+                                        Ingat sesi masuk saya
+                                    </Label>
+                                </div>
+
+                                {canResetPassword && (
+                                    <TextLink
+                                        href={request()}
+                                        className="text-xs font-medium text-[#2563eb]"
+                                        tabIndex={5}
+                                    >
+                                        Lupa Password?
+                                    </TextLink>
+                                )}
                             </div>
 
                             <Button
@@ -104,17 +104,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                 {processing && <Spinner />}
                                 Masuk
                             </Button>
-                        </div>
-
-                        <div className="text-center text-xs text-muted-foreground">
-                            Belum memiliki akun?{' '}
-                            <TextLink
-                                href={register()}
-                                tabIndex={5}
-                                className="font-semibold text-[#2563eb]"
-                            >
-                                Daftar Akun Baru
-                            </TextLink>
                         </div>
                     </>
                 )}

@@ -21,7 +21,11 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { dashboard } from '@/routes';
 import teacherAssignments from '@/routes/teacher/assignments';
-import type { ClassroomSummary, SubmissionType } from '@/types/elearning';
+import {
+    formatClassroomOption,
+    type ClassroomSummary,
+    type SubmissionType,
+} from '@/types/elearning';
 
 type Props = {
     classrooms: ClassroomSummary[];
@@ -45,7 +49,6 @@ export default function TeacherAssignmentsCreate({
         title: string;
         description: string;
         due_at: string;
-        max_score: number;
         submission_type: SubmissionType;
         allow_late_submission: boolean;
         is_published: boolean;
@@ -55,7 +58,6 @@ export default function TeacherAssignmentsCreate({
         title: '',
         description: '',
         due_at: '',
-        max_score: 100,
         submission_type: 'any',
         allow_late_submission: true,
         is_published: true,
@@ -118,7 +120,7 @@ export default function TeacherAssignmentsCreate({
                                                     key={c.id}
                                                     value={String(c.id)}
                                                 >
-                                                    {c.name}
+                                                    {formatClassroomOption(c)}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
@@ -161,7 +163,7 @@ export default function TeacherAssignmentsCreate({
                                     <InputError message={errors.description} />
                                 </div>
 
-                                <div className="grid gap-4 sm:grid-cols-3">
+                                <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="grid gap-2">
                                         <Label htmlFor="due_at">
                                             Tenggat Waktu (Opsional)
@@ -178,28 +180,6 @@ export default function TeacherAssignmentsCreate({
                                             }
                                         />
                                         <InputError message={errors.due_at} />
-                                    </div>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="max_score">
-                                            Nilai Maksimal
-                                        </Label>
-                                        <Input
-                                            id="max_score"
-                                            type="number"
-                                            min={1}
-                                            max={1000}
-                                            required
-                                            value={data.max_score}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'max_score',
-                                                    Number(e.target.value),
-                                                )
-                                            }
-                                        />
-                                        <InputError
-                                            message={errors.max_score}
-                                        />
                                     </div>
                                     <div className="grid gap-2">
                                         <Label>Tipe Jawaban</Label>

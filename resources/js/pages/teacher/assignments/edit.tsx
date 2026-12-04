@@ -42,7 +42,6 @@ export default function TeacherAssignmentsEdit({ assignment }: Props) {
         title: string;
         description: string;
         due_at: string;
-        max_score: number;
         submission_type: SubmissionType;
         allow_late_submission: boolean;
         is_published: boolean;
@@ -53,7 +52,6 @@ export default function TeacherAssignmentsEdit({ assignment }: Props) {
         title: assignment.title,
         description: assignment.description ?? '',
         due_at: toLocalDatetimeInput(assignment.due_at),
-        max_score: assignment.max_score,
         submission_type: assignment.submission_type ?? 'any',
         allow_late_submission: assignment.allow_late_submission ?? true,
         is_published: assignment.is_published ?? true,
@@ -120,7 +118,7 @@ export default function TeacherAssignmentsEdit({ assignment }: Props) {
                                 <InputError message={errors.description} />
                             </div>
 
-                            <div className="grid gap-4 sm:grid-cols-3">
+                            <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="grid gap-2">
                                     <Label htmlFor="due_at">
                                         Tenggat Waktu
@@ -134,26 +132,6 @@ export default function TeacherAssignmentsEdit({ assignment }: Props) {
                                         }
                                     />
                                     <InputError message={errors.due_at} />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="max_score">
-                                        Nilai Maksimal
-                                    </Label>
-                                    <Input
-                                        id="max_score"
-                                        type="number"
-                                        min={1}
-                                        max={1000}
-                                        required
-                                        value={data.max_score}
-                                        onChange={(e) =>
-                                            setData(
-                                                'max_score',
-                                                Number(e.target.value),
-                                            )
-                                        }
-                                    />
-                                    <InputError message={errors.max_score} />
                                 </div>
                                 <div className="grid gap-2">
                                     <Label>Tipe Jawaban</Label>

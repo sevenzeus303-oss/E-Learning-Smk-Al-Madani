@@ -4,15 +4,12 @@ import {
     Building2,
     Calendar,
     CalendarDays,
-    Check,
     CheckCircle2,
     Clock,
-    Copy,
     FileQuestion,
     FileText,
     GraduationCap,
     Hash,
-    KeyRound,
     LogIn,
     Monitor,
     Plus,
@@ -59,7 +56,6 @@ export default function TeacherClassroomsIndex({
     todayDay,
 }: Props) {
     const [open, setOpen] = useState(false);
-    const [copiedId, setCopiedId] = useState<number | null>(null);
 
     const { data, setData, post, processing, errors, reset } = useForm({
         name: '',
@@ -82,15 +78,6 @@ export default function TeacherClassroomsIndex({
                 setOpen(false);
             },
         });
-    };
-
-    const copyCode = (id: number, code?: string) => {
-        if (!code) {
-            return;
-        }
-        void navigator.clipboard.writeText(code);
-        setCopiedId(id);
-        setTimeout(() => setCopiedId(null), 1500);
     };
 
     const todayDateLabel = new Intl.DateTimeFormat('id-ID', {
@@ -149,9 +136,9 @@ export default function TeacherClassroomsIndex({
                                             Buat Jadwal Kelas Baru
                                         </DialogTitle>
                                         <DialogDescription>
-                                            Kode unik gabung kelas dibuat
-                                            otomatis untuk dibagikan kepada
-                                            siswa.
+                                            Isi detail jadwal kelas yang akan
+                                            dibuat. Jadwal akan otomatis
+                                            tersedia untuk siswa yang terdaftar.
                                         </DialogDescription>
                                     </DialogHeader>
                                     <div className="grid gap-3.5 py-4">
@@ -362,8 +349,6 @@ export default function TeacherClassroomsIndex({
                                     key={classroom.id}
                                     classroom={classroom}
                                     isToday
-                                    copiedId={copiedId}
-                                    onCopy={copyCode}
                                 />
                             ))}
                         </div>
@@ -401,8 +386,6 @@ export default function TeacherClassroomsIndex({
                                     key={classroom.id}
                                     classroom={classroom}
                                     isToday={false}
-                                    copiedId={copiedId}
-                                    onCopy={copyCode}
                                 />
                             ))}
                         </div>
@@ -416,13 +399,9 @@ export default function TeacherClassroomsIndex({
 function TeacherScheduleCard({
     classroom,
     isToday,
-    copiedId,
-    onCopy,
 }: {
     classroom: ClassroomSummary;
     isToday: boolean;
-    copiedId: number | null;
-    onCopy: (id: number, code?: string) => void;
 }) {
     const timeRange = `${classroom.start_time ?? '08:00'}-${classroom.end_time ?? '10:30'}`;
 
@@ -522,25 +501,6 @@ function TeacherScheduleCard({
                     <span className="font-bold text-slate-800 dark:text-slate-200">
                         SMK Al-Madani
                     </span>
-                </div>
-
-                <div className="flex items-center justify-between py-2.5">
-                    <span className="flex items-center gap-2 text-slate-500">
-                        <KeyRound className="size-3.5 text-slate-400" />
-                        Kd Gabung:
-                    </span>
-                    <button
-                        type="button"
-                        onClick={() => onCopy(classroom.id, classroom.code)}
-                        className="inline-flex items-center gap-1.5 font-mono font-bold text-[#1e40af] hover:underline dark:text-blue-400"
-                    >
-                        <span>{classroom.code}</span>
-                        {copiedId === classroom.id ? (
-                            <Check className="size-3.5 text-emerald-600" />
-                        ) : (
-                            <Copy className="size-3.5" />
-                        )}
-                    </button>
                 </div>
             </div>
 

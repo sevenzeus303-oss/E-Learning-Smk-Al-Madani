@@ -30,7 +30,7 @@ class AttendanceController extends Controller
             ->get();
 
         $classrooms = $user->taughtClassrooms()
-            ->select('id', 'name', 'subject')
+            ->select('id', 'name', 'subject', 'class_code', 'day_of_week', 'start_time', 'end_time')
             ->orderBy('name')
             ->get();
 

@@ -6,10 +6,12 @@ use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\Student\AssignmentController as StudentAssignmentController;
 use App\Http\Controllers\Student\AttendanceController as StudentAttendanceController;
 use App\Http\Controllers\Student\ClassroomController as StudentClassroomController;
+use App\Http\Controllers\Student\MaterialController as StudentMaterialController;
 use App\Http\Controllers\Student\QuizController as StudentQuizController;
 use App\Http\Controllers\Teacher\AssignmentController as TeacherAssignmentController;
 use App\Http\Controllers\Teacher\AttendanceController as TeacherAttendanceController;
 use App\Http\Controllers\Teacher\ClassroomController as TeacherClassroomController;
+use App\Http\Controllers\Teacher\MaterialController as TeacherMaterialController;
 use App\Http\Controllers\Teacher\QuizController as TeacherQuizController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +26,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('assignments.attachment');
     Route::get('submissions/{submission}/download', [FileDownloadController::class, 'submissionFile'])
         ->name('submissions.download');
+    Route::get('materials/{material}/download', [FileDownloadController::class, 'materialFile'])
+        ->name('materials.download');
 
     Route::middleware('role:teacher')
         ->prefix('teacher')
@@ -56,6 +60,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('quizzes', [TeacherQuizController::class, 'store'])->name('quizzes.store');
             Route::get('quizzes/{quiz}', [TeacherQuizController::class, 'show'])->name('quizzes.show');
             Route::delete('quizzes/{quiz}', [TeacherQuizController::class, 'destroy'])->name('quizzes.destroy');
+
+            Route::get('materials', [TeacherMaterialController::class, 'index'])->name('materials.index');
+            Route::post('materials', [TeacherMaterialController::class, 'store'])->name('materials.store');
+            Route::delete('materials/{material}', [TeacherMaterialController::class, 'destroy'])->name('materials.destroy');
         });
 
     Route::middleware('role:student')
@@ -76,6 +84,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('quizzes', [StudentQuizController::class, 'index'])->name('quizzes.index');
             Route::get('quizzes/{quiz}', [StudentQuizController::class, 'show'])->name('quizzes.show');
             Route::post('quizzes/{quiz}/submit', [StudentQuizController::class, 'submit'])->name('quizzes.submit');
+
+            Route::get('materials', [StudentMaterialController::class, 'index'])->name('materials.index');
         });
 });
 

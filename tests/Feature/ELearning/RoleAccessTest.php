@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\ELearning;
 
-use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -11,23 +10,16 @@ class RoleAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_users_can_register_as_teacher_or_student(): void
+    public function test_public_registration_is_disabled(): void
     {
-        $teacherResponse = $this->post(route('register.store'), [
-            'name' => 'Guru Test',
-            'email' => 'guru.reg@example.com',
-            'role' => UserRole::Teacher->value,
-            'identity_number' => 'NIP-001',
+        $this->get('/register')->assertNotFound();
+
+        $this->post('/register', [
+            'name' => 'User Test',
+            'email' => 'user.reg@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
-        ]);
-
-        $teacherResponse->assertRedirect(route('dashboard', absolute: false));
-        $this->assertDatabaseHas('users', [
-            'email' => 'guru.reg@example.com',
-            'role' => UserRole::Teacher->value,
-            'identity_number' => 'NIP-001',
-        ]);
+        ])->assertNotFound();
     }
 
     public function test_student_cannot_access_teacher_routes(): void

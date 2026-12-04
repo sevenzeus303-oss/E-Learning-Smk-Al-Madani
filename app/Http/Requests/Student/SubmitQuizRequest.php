@@ -24,4 +24,3 @@ class SubmitQuizRequest extends FormRequest
         ];
     }
 }
-

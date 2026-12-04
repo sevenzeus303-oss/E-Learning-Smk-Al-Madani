@@ -32,4 +32,3 @@ class ProfilController extends Controller
         return back();
     }
 }
-

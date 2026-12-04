@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
+use App\Models\Material;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -23,6 +24,22 @@ class FileDownloadController extends Controller
         return Storage::disk('local')->download(
             $assignment->attachment_path,
             $assignment->attachment_name ?? basename($assignment->attachment_path),
+        );
+    }
+
+    public function materialFile(Material $material): StreamedResponse
+    {
+        Gate::authorize('view', $material);
+
+        abort_if(
+            $material->file_path === null || ! Storage::disk('local')->exists($material->file_path),
+            404,
+            'File materi tidak ditemukan.',
+        );
+
+        return Storage::disk('local')->download(
+            $material->file_path,
+            $material->file_name ?? basename($material->file_path),
         );
     }
 

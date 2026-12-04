@@ -122,4 +122,3 @@ class QuizAndProfilTest extends TestCase
             ->assertSessionHasErrors('answers');
     }
 }
-

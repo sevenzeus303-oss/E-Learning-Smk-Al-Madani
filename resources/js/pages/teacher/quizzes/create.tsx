@@ -1,5 +1,4 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Plus, Trash2 } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,7 +13,10 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import teacherQuizzes from '@/routes/teacher/quizzes';
-import type { ClassroomSummary } from '@/types/elearning';
+import {
+    formatClassroomOption,
+    type ClassroomSummary,
+} from '@/types/elearning';
 
 type QuestionDraft = {
     question_text: string;
@@ -23,8 +25,27 @@ type QuestionDraft = {
     option_c: string;
     option_d: string;
     correct_option: 'a' | 'b' | 'c' | 'd';
-    points: number;
 };
+
+const QUESTION_COUNTS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50];
+
+function emptyQuestion(): QuestionDraft {
+    return {
+        question_text: '',
+        option_a: '',
+        option_b: '',
+        option_c: '',
+        option_d: '',
+        correct_option: 'a',
+    };
+}
+
+function pointsForQuestion(index: number, total: number): number {
+    const basePoints = Math.floor(100 / total);
+    const remainder = 100 % total;
+
+    return basePoints + (index < remainder ? 1 : 0);
+}
 
 type Props = {
     classrooms: ClassroomSummary[];
@@ -58,43 +79,26 @@ export default function TeacherQuizzesCreate({
         duration_minutes: 30,
         due_at: '',
         is_published: true,
-        questions: [
-            {
-                question_text: '',
-                option_a: '',
-                option_b: '',
-                option_c: '',
-                option_d: '',
-                correct_option: 'a',
-                points: 20,
-            },
-        ],
+        questions: Array.from({ length: 5 }, emptyQuestion),
     });
 
-    const addQuestion = () => {
-        setData('questions', [
-            ...data.questions,
-            {
-                question_text: '',
-                option_a: '',
-                option_b: '',
-                option_c: '',
-                option_d: '',
-                correct_option: 'a',
-                points: 20,
-            },
-        ]);
-    };
-
-    const removeQuestion = (index: number) => {
-        if (data.questions.length <= 1) {
-            return;
-        }
+    const setQuestionCount = (count: number) => {
         setData(
             'questions',
-            data.questions.filter((_, i) => i !== index),
+            Array.from(
+                { length: count },
+                (_, index) => data.questions[index] ?? emptyQuestion(),
+            ),
         );
     };
+
+    const questionCount = data.questions.length;
+    const basePoints = Math.floor(100 / questionCount);
+    const pointRemainder = 100 % questionCount;
+    const pointsSummary =
+        pointRemainder === 0
+            ? `${basePoints} poin per soal`
+            : `${basePoints + 1} poin untuk ${pointRemainder} soal pertama, ${basePoints} poin untuk sisanya`;
 
     const updateQuestion = <K extends keyof QuestionDraft>(
         index: number,
@@ -155,7 +159,7 @@ export default function TeacherQuizzesCreate({
                                                     key={c.id}
                                                     value={String(c.id)}
                                                 >
-                                                    {c.name}
+                                                    {formatClassroomOption(c)}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
@@ -178,7 +182,7 @@ export default function TeacherQuizzesCreate({
                                 </div>
                             </div>
 
-                            <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="grid gap-4 sm:grid-cols-3">
                                 <div className="grid gap-1.5">
                                     <Label htmlFor="duration">
                                         Durasi (Menit)
@@ -197,6 +201,30 @@ export default function TeacherQuizzesCreate({
                                             )
                                         }
                                     />
+                                </div>
+
+                                <div className="grid gap-1.5">
+                                    <Label>Jumlah Soal</Label>
+                                    <Select
+                                        value={String(questionCount)}
+                                        onValueChange={(value) =>
+                                            setQuestionCount(Number(value))
+                                        }
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {QUESTION_COUNTS.map((count) => (
+                                                <SelectItem
+                                                    key={count}
+                                                    value={String(count)}
+                                                >
+                                                    {count} Soal
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
 
                                 <div className="grid gap-1.5">
@@ -231,19 +259,13 @@ export default function TeacherQuizzesCreate({
                     </Card>
 
                     <div className="space-y-4">
-                        <div className="flex items-center justify-between">
+                        <div>
                             <h2 className="text-base font-bold">
-                                Daftar Soal ({data.questions.length})
+                                Daftar Soal ({questionCount})
                             </h2>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={addQuestion}
-                            >
-                                <Plus className="mr-1.5 size-4" />
-                                Tambah Soal
-                            </Button>
+                            <p className="text-xs text-muted-foreground">
+                                Total 100 poin • {pointsSummary}
+                            </p>
                         </div>
 
                         {data.questions.map((q, idx) => (
@@ -253,19 +275,13 @@ export default function TeacherQuizzesCreate({
                                         <span className="text-sm font-bold text-[#1e40af]">
                                             Soal #{idx + 1}
                                         </span>
-                                        {data.questions.length > 1 && (
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={() =>
-                                                    removeQuestion(idx)
-                                                }
-                                                className="text-rose-600"
-                                            >
-                                                <Trash2 className="size-4" />
-                                            </Button>
-                                        )}
+                                        <span className="text-xs font-semibold text-muted-foreground">
+                                            {pointsForQuestion(
+                                                idx,
+                                                questionCount,
+                                            )}{' '}
+                                            poin
+                                        </span>
                                     </div>
 
                                     <div className="grid gap-1.5">
@@ -354,20 +370,13 @@ export default function TeacherQuizzesCreate({
 
                                         <div className="grid gap-1">
                                             <Label>Bobot Poin</Label>
-                                            <Input
-                                                type="number"
-                                                min={1}
-                                                max={100}
-                                                required
-                                                value={q.points}
-                                                onChange={(e) =>
-                                                    updateQuestion(
-                                                        idx,
-                                                        'points',
-                                                        Number(e.target.value),
-                                                    )
-                                                }
-                                            />
+                                            <div className="flex h-9 items-center rounded-md border border-input bg-slate-50 px-3 text-sm font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                                                {pointsForQuestion(
+                                                    idx,
+                                                    questionCount,
+                                                )}{' '}
+                                                poin
+                                            </div>
                                         </div>
                                     </div>
                                 </CardContent>

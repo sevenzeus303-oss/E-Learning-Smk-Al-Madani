@@ -142,7 +142,7 @@ class DashboardController extends Controller
             ->count();
         $presentCount = AttendanceRecord::query()
             ->where('student_id', $user->id)
-            ->whereIn('status', [AttendanceStatus::Present->value, AttendanceStatus::Late->value])
+            ->where('status', AttendanceStatus::Present->value)
             ->count();
 
         $totalPublishedAssignments = Assignment::query()

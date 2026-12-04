@@ -38,14 +38,21 @@ class QuizController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
+        $defaultClassroomId = $request->integer('classroom_id') ?: null;
+
+        // A class can appear several times in the weekly schedule. Show one
+        // option per subject + class group so the dropdown is not duplicated.
         $classrooms = $user->taughtClassrooms()
-            ->select('id', 'name', 'class_code', 'subject')
+            ->select('id', 'name', 'subject', 'class_code', 'day_of_week', 'start_time', 'end_time')
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->sortByDesc(fn ($classroom) => $classroom->id === $defaultClassroomId)
+            ->unique(fn ($classroom) => $classroom->name.'|'.$classroom->class_code)
+            ->values();
 
         return Inertia::render('teacher/quizzes/create', [
             'classrooms' => $classrooms,
-            'defaultClassroomId' => $request->integer('classroom_id') ?: null,
+            'defaultClassroomId' => $defaultClassroomId,
         ]);
     }
 
@@ -67,7 +74,12 @@ class QuizController extends Controller
                 'is_published' => $validated['is_published'] ?? true,
             ]);
 
-            foreach (array_values($validated['questions']) as $index => $q) {
+            $questions = array_values($validated['questions']);
+            $questionCount = count($questions);
+            $basePoints = intdiv(100, $questionCount);
+            $remainder = 100 % $questionCount;
+
+            foreach ($questions as $index => $q) {
                 QuizQuestion::create([
                     'quiz_id' => $quiz->id,
                     'question_text' => $q['question_text'],
@@ -76,7 +88,7 @@ class QuizController extends Controller
                     'option_c' => $q['option_c'],
                     'option_d' => $q['option_d'],
                     'correct_option' => $q['correct_option'],
-                    'points' => $q['points'],
+                    'points' => $basePoints + ($index < $remainder ? 1 : 0),
                     'sort_order' => $index + 1,
                 ]);
             }
@@ -152,4 +164,3 @@ class QuizController extends Controller
         return to_route('teacher.quizzes.index');
     }
 }
-

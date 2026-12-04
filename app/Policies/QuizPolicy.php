@@ -34,4 +34,3 @@ class QuizPolicy
             && $quiz->classroom()->whereHas('students', fn ($q) => $q->where('users.id', $user->id))->exists();
     }
 }
-

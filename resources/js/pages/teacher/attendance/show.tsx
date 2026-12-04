@@ -45,7 +45,6 @@ type RecordDraft = {
 
 const STATUS_OPTIONS: AttendanceStatus[] = [
     'present',
-    'late',
     'excused',
     'sick',
     'absent',

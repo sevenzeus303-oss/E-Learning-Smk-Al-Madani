@@ -53,4 +53,3 @@ class QuizQuestion extends Model
         return $this->belongsTo(Quiz::class);
     }
 }
-

@@ -1,9 +1,4 @@
-export type AttendanceStatus =
-    | 'present'
-    | 'late'
-    | 'excused'
-    | 'sick'
-    | 'absent';
+export type AttendanceStatus = 'present' | 'excused' | 'sick' | 'absent';
 
 export type SubmissionType = 'any' | 'file' | 'text' | 'link';
 
@@ -38,6 +33,27 @@ export type ClassroomSummary = {
         email?: string;
     };
 };
+
+export function formatClassroomOption(classroom: ClassroomSummary): string {
+    const classCode = classroom.class_code?.trim();
+
+    return classCode ? `${classroom.name} • ${classCode}` : classroom.name;
+}
+
+export function formatClassroomScheduleOption(
+    classroom: ClassroomSummary,
+): string {
+    if (!classroom.day_of_week) {
+        return formatClassroomOption(classroom);
+    }
+
+    const time =
+        classroom.start_time && classroom.end_time
+            ? ` (${classroom.start_time}-${classroom.end_time})`
+            : '';
+
+    return `${formatClassroomOption(classroom)} • ${classroom.day_of_week}${time}`;
+}
 
 export type AttendanceRecordItem = {
     id?: number;
@@ -139,7 +155,6 @@ export type QuizItem = {
 
 export const ATTENDANCE_STATUS_LABELS: Record<AttendanceStatus, string> = {
     present: 'Hadir',
-    late: 'Terlambat',
     excused: 'Izin',
     sick: 'Sakit',
     absent: 'Alpha',
@@ -149,7 +164,6 @@ export const ATTENDANCE_STATUS_BADGE_CLASSES: Record<AttendanceStatus, string> =
     {
         present:
             'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-        late: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
         excused: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
         sick: 'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300',
         absent: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300',

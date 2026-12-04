@@ -110,6 +110,14 @@ class Classroom extends Model
     }
 
     /**
+     * @return HasMany<Material, $this>
+     */
+    public function materials(): HasMany
+    {
+        return $this->hasMany(Material::class);
+    }
+
+    /**
      * @return HasMany<Quiz, $this>
      */
     public function quizzes(): HasMany

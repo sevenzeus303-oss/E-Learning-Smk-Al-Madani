@@ -38,8 +38,6 @@ class StoreQuizRequest extends FormRequest
             'questions.*.option_c' => ['required', 'string', 'max:500'],
             'questions.*.option_d' => ['required', 'string', 'max:500'],
             'questions.*.correct_option' => ['required', 'string', Rule::in(['a', 'b', 'c', 'd'])],
-            'questions.*.points' => ['required', 'integer', 'min:1', 'max:100'],
         ];
     }
 }
-

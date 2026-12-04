@@ -1,11 +1,10 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
     ClipboardCheck,
     FileQuestion,
     FileText,
     Plus,
-    Trash2,
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -78,13 +77,6 @@ export default function TeacherClassroomShow({ classroom }: Props) {
         });
     };
 
-    const handleDeleteClassroom = () => {
-        if (!confirm(`Hapus kelas "${classroom.name}"?`)) {
-            return;
-        }
-        router.delete(teacherClassrooms.destroy.url(classroom.id));
-    };
-
     return (
         <>
             <Head title={`${classroom.name} | Detail Kelas Guru`} />
@@ -102,9 +94,6 @@ export default function TeacherClassroomShow({ classroom }: Props) {
                             <h1 className="text-xl font-extrabold tracking-tight text-slate-800 sm:text-2xl dark:text-white">
                                 {classroom.name}
                             </h1>
-                            <Badge variant="outline" className="font-mono">
-                                Kd Gabung: {classroom.code}
-                            </Badge>
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
                             Kelas: {classroom.class_code ?? 'XI.TKJ.1'} • Hari:{' '}
@@ -233,16 +222,6 @@ export default function TeacherClassroomShow({ classroom }: Props) {
                                 <Plus className="mr-1.5 size-4" />
                                 Buat Form Tugas
                             </Link>
-                        </Button>
-
-                        <Button
-                            variant="destructive"
-                            size="icon"
-                            className="size-8"
-                            onClick={handleDeleteClassroom}
-                            title="Hapus Kelas"
-                        >
-                            <Trash2 className="size-4" />
                         </Button>
                     </div>
                 </div>
@@ -408,10 +387,7 @@ export default function TeacherClassroomShow({ classroom }: Props) {
                                 Daftar Siswa ({classroom.students.length})
                             </CardTitle>
                             <CardDescription>
-                                Siswa yang bergabung dengan kode{' '}
-                                <span className="font-mono font-semibold">
-                                    {classroom.code}
-                                </span>
+                                Siswa yang terdaftar di kelas ini.
                             </CardDescription>
                         </CardHeader>
                         <CardContent>

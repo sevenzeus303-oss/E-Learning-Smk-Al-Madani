@@ -41,14 +41,21 @@ class AssignmentController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
+        $defaultClassroomId = $request->integer('classroom_id') ?: null;
+
+        // A class can appear several times in the weekly schedule. Show one
+        // option per subject + class group so the dropdown is not duplicated.
         $classrooms = $user->taughtClassrooms()
-            ->select('id', 'name', 'subject')
+            ->select('id', 'name', 'subject', 'class_code', 'day_of_week', 'start_time', 'end_time')
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->sortByDesc(fn ($classroom) => $classroom->id === $defaultClassroomId)
+            ->unique(fn ($classroom) => $classroom->name.'|'.$classroom->class_code)
+            ->values();
 
         return Inertia::render('teacher/assignments/create', [
             'classrooms' => $classrooms,
-            'defaultClassroomId' => $request->integer('classroom_id') ?: null,
+            'defaultClassroomId' => $defaultClassroomId,
         ]);
     }
 
@@ -76,7 +83,7 @@ class AssignmentController extends Controller
             'attachment_path' => $attachmentPath,
             'attachment_name' => $attachmentName,
             'due_at' => $validated['due_at'] ?? null,
-            'max_score' => $validated['max_score'],
+            'max_score' => 100,
             'submission_type' => $validated['submission_type'],
             'allow_late_submission' => $validated['allow_late_submission'] ?? true,
             'is_published' => $validated['is_published'] ?? true,
@@ -179,7 +186,7 @@ class AssignmentController extends Controller
             'attachment_path' => $attachmentPath,
             'attachment_name' => $attachmentName,
             'due_at' => $validated['due_at'] ?? null,
-            'max_score' => $validated['max_score'],
+            'max_score' => 100,
             'submission_type' => $validated['submission_type'],
             'allow_late_submission' => $validated['allow_late_submission'] ?? true,
             'is_published' => $validated['is_published'] ?? true,

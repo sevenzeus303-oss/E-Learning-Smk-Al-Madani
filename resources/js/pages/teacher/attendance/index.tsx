@@ -32,7 +32,10 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { dashboard } from '@/routes';
 import teacherAttendance from '@/routes/teacher/attendance';
-import { formatDateOnly } from '@/types/elearning';
+import {
+    formatClassroomScheduleOption,
+    formatDateOnly,
+} from '@/types/elearning';
 import type {
     AttendanceSessionItem,
     ClassroomSummary,
@@ -120,7 +123,9 @@ export default function TeacherAttendanceIndex({
                                                         key={c.id}
                                                         value={String(c.id)}
                                                     >
-                                                        {c.name}
+                                                        {formatClassroomScheduleOption(
+                                                            c,
+                                                        )}
                                                     </SelectItem>
                                                 ))}
                                             </SelectContent>

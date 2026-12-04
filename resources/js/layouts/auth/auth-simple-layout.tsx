@@ -68,9 +68,11 @@ export default function AuthSimpleLayout({
                             href={home()}
                             className="mb-3 flex items-center gap-2"
                         >
-                            <div className="flex size-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#37517e] to-[#47b2e4] text-white shadow-md">
-                                <GraduationCap className="size-7" />
-                            </div>
+                            <img
+                                src="/logo-smk-al-madani.png"
+                                alt="Logo SMK Al-Madani"
+                                className="size-16 object-contain drop-shadow-sm"
+                            />
                         </Link>
                         <span className="text-xs font-bold tracking-wider text-[#47b2e4] uppercase">
                             SMK Al-Madani

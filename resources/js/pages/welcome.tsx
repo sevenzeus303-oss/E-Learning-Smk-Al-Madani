@@ -17,7 +17,7 @@ import {
     Youtube,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { dashboard, login, register } from '@/routes';
+import { dashboard, login } from '@/routes';
 
 const APPLICATION_SKILLS = [
     'Presensi & Rekapitulasi Kehadiran',
@@ -25,7 +25,7 @@ const APPLICATION_SKILLS = [
     'Tugas Pertemuan (Form Tugas Guru)',
     'Pengumpulan Tugas Online (File, Teks & Link)',
     'Penilaian & Feedback Langsung Guru',
-    'Manajemen Kelas & Kode Gabung Siswa',
+    'Manajemen Kelas & Jadwal Siswa',
 ];
 
 const INSTITUTION_BADGES = [
@@ -69,9 +69,11 @@ export default function Welcome() {
                             href="#hero"
                             className="flex items-center gap-2.5 text-white"
                         >
-                            <div className="flex size-9 items-center justify-center rounded-lg bg-[#47b2e4] text-white shadow-sm">
-                                <GraduationCap className="size-5" />
-                            </div>
+                            <img
+                                src="/logo-smk-al-madani.png"
+                                alt="Logo SMK Al-Madani"
+                                className="size-10 object-contain drop-shadow-sm"
+                            />
                             <span className="text-lg font-bold tracking-[1.5px] uppercase sm:text-xl">
                                 SMK AL-MADANI
                             </span>
@@ -100,20 +102,12 @@ export default function Welcome() {
                                     Dashboard
                                 </Link>
                             ) : (
-                                <div className="ml-2 flex items-center gap-2.5">
-                                    <Link
-                                        href={register()}
-                                        className="text-[15px] font-medium text-white/90 transition hover:text-[#47b2e4]"
-                                    >
-                                        Daftar
-                                    </Link>
-                                    <Link
-                                        href={login()}
-                                        className="rounded-full border-2 border-[#47b2e4] px-5 py-1.5 text-sm font-semibold text-white transition hover:bg-[#31a9e1]"
-                                    >
-                                        Masuk
-                                    </Link>
-                                </div>
+                                <Link
+                                    href={login()}
+                                    className="ml-2 rounded-full border-2 border-[#47b2e4] px-5 py-1.5 text-sm font-semibold text-white transition hover:bg-[#31a9e1]"
+                                >
+                                    Masuk
+                                </Link>
                             )}
                         </nav>
 
@@ -159,20 +153,12 @@ export default function Welcome() {
                                             Dashboard
                                         </Link>
                                     ) : (
-                                        <>
-                                            <Link
-                                                href={login()}
-                                                className="flex-1 rounded-full bg-[#47b2e4] py-2 text-center text-sm font-semibold text-white"
-                                            >
-                                                Masuk
-                                            </Link>
-                                            <Link
-                                                href={register()}
-                                                className="flex-1 rounded-full border-2 border-[#47b2e4] py-2 text-center text-sm font-semibold text-[#37517e]"
-                                            >
-                                                Daftar
-                                            </Link>
-                                        </>
+                                        <Link
+                                            href={login()}
+                                            className="w-full rounded-full bg-[#47b2e4] py-2 text-center text-sm font-semibold text-white"
+                                        >
+                                            Masuk
+                                        </Link>
                                     )}
                                 </div>
                             </div>
@@ -204,20 +190,12 @@ export default function Welcome() {
                                         Buka Dashboard
                                     </Link>
                                 ) : (
-                                    <>
-                                        <Link
-                                            href={login()}
-                                            className="inline-block rounded-full bg-[#47b2e4] px-8 py-3 text-base font-medium tracking-wide text-white shadow-md transition hover:bg-[#209dd8]"
-                                        >
-                                            Masuk
-                                        </Link>
-                                        <Link
-                                            href={register()}
-                                            className="inline-block rounded-full border-2 border-white/40 px-7 py-2.5 text-base font-medium text-white transition hover:border-[#47b2e4] hover:text-[#47b2e4]"
-                                        >
-                                            Daftar Akun
-                                        </Link>
-                                    </>
+                                    <Link
+                                        href={login()}
+                                        className="inline-block rounded-full bg-[#47b2e4] px-8 py-3 text-base font-medium tracking-wide text-white shadow-md transition hover:bg-[#209dd8]"
+                                    >
+                                        Masuk
+                                    </Link>
                                 )}
                             </div>
                         </div>
@@ -326,7 +304,11 @@ export default function Welcome() {
                         <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 md:grid-cols-2 lg:grid-cols-4">
                             <div>
                                 <div className="flex items-center gap-2 text-xl font-bold text-[#37517e] uppercase">
-                                    <GraduationCap className="size-6 text-[#47b2e4]" />
+                                    <img
+                                        src="/logo-smk-al-madani.png"
+                                        alt="Logo SMK Al-Madani"
+                                        className="size-8 object-contain"
+                                    />
                                     <span>SMK Al-Madani</span>
                                 </div>
                                 <p className="mt-4 leading-6">
@@ -426,16 +408,12 @@ export default function Welcome() {
                                     </li>
                                     <li className="flex items-center">
                                         <ChevronRight className="mr-1 size-4 text-[#47b2e4]" />
-                                        <Link
-                                            href={
-                                                auth.user
-                                                    ? dashboard()
-                                                    : register()
-                                            }
+                                        <a
+                                            href="#skills"
                                             className="transition hover:text-[#47b2e4]"
                                         >
-                                            Pendaftaran Akun
-                                        </Link>
+                                            Kuis Online
+                                        </a>
                                     </li>
                                 </ul>
                             </div>

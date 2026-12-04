@@ -22,7 +22,6 @@ class UpdateAssignmentRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:10000'],
             'due_at' => ['nullable', 'date'],
-            'max_score' => ['required', 'integer', 'min:1', 'max:1000'],
             'submission_type' => ['required', 'string', Rule::in(['any', 'file', 'text', 'link'])],
             'allow_late_submission' => ['boolean'],
             'is_published' => ['boolean'],

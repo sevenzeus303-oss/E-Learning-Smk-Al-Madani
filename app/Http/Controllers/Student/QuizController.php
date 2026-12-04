@@ -185,4 +185,3 @@ class QuizController extends Controller
         return back();
     }
 }
-
