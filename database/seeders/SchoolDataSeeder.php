@@ -1016,13 +1016,12 @@ class SchoolDataSeeder extends Seeder
 
         // Enroll every student into all scheduled subjects of their class group.
         foreach ($studentsByClass as $class => $ids) {
-            $classroomIds = Classroom::query()
+            $classrooms = Classroom::query()
                 ->where('class_code', $class)
-                ->pluck('id');
+                ->get();
 
-            foreach ($classroomIds as $classroomId) {
-                $classroom = Classroom::query()->find($classroomId);
-                $classroom?->students()->syncWithoutDetaching($ids);
+            foreach ($classrooms as $classroom) {
+                $classroom->students()->syncWithoutDetaching($ids);
             }
         }
     }
