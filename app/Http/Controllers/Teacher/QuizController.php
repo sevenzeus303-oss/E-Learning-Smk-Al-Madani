@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Http\Controllers\Teacher;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Teacher\StoreQuizRequest;
+use App\Models\Quiz;
+use App\Models\QuizQuestion;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class QuizController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        $quizzes = Quiz::query()
+            ->where('teacher_id', $user->id)
+            ->with(['classroom' => fn ($q) => $q->select('id', 'name', 'class_code', 'subject')->withCount('students')])
+            ->withCount(['questions', 'attempts'])
+            ->latest()
+            ->get();
+
+        return Inertia::render('teacher/quizzes/index', [
+            'quizzes' => $quizzes,
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        $classrooms = $user->taughtClassrooms()
+            ->select('id', 'name', 'class_code', 'subject')
+            ->orderBy('name')
+            ->get();
+
+        return Inertia::render('teacher/quizzes/create', [
+            'classrooms' => $classrooms,
+            'defaultClassroomId' => $request->integer('classroom_id') ?: null,
+        ]);
+    }
+
+    public function store(StoreQuizRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        $validated = $request->validated();
+
+        $quiz = DB::transaction(function () use ($validated, $user): Quiz {
+            $quiz = Quiz::create([
+                'classroom_id' => $validated['classroom_id'],
+                'teacher_id' => $user->id,
+                'title' => $validated['title'],
+                'description' => $validated['description'] ?? null,
+                'duration_minutes' => $validated['duration_minutes'],
+                'due_at' => $validated['due_at'] ?? null,
+                'is_published' => $validated['is_published'] ?? true,
+            ]);
+
+            foreach (array_values($validated['questions']) as $index => $q) {
+                QuizQuestion::create([
+                    'quiz_id' => $quiz->id,
+                    'question_text' => $q['question_text'],
+                    'option_a' => $q['option_a'],
+                    'option_b' => $q['option_b'],
+                    'option_c' => $q['option_c'],
+                    'option_d' => $q['option_d'],
+                    'correct_option' => $q['correct_option'],
+                    'points' => $q['points'],
+                    'sort_order' => $index + 1,
+                ]);
+            }
+
+            return $quiz;
+        });
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Kuis berhasil dibuat dan dipublikasikan.',
+        ]);
+
+        return to_route('teacher.quizzes.show', $quiz);
+    }
+
+    public function show(Quiz $quiz): Response
+    {
+        Gate::authorize('view', $quiz);
+
+        $quiz->load([
+            'classroom:id,name,class_code,subject',
+            'questions',
+        ]);
+
+        $students = $quiz->classroom
+            ->students()
+            ->select('users.id', 'users.name', 'users.email', 'users.identity_number')
+            ->orderBy('users.name')
+            ->get();
+
+        $attemptsByStudent = $quiz->attempts()
+            ->get()
+            ->keyBy('student_id');
+
+        $studentAttempts = $students->map(function (User $student) use ($attemptsByStudent): array {
+            $attempt = $attemptsByStudent->get($student->id);
+
+            return [
+                'student' => [
+                    'id' => $student->id,
+                    'name' => $student->name,
+                    'email' => $student->email,
+                    'identity_number' => $student->identity_number,
+                ],
+                'attempt' => $attempt ? [
+                    'id' => $attempt->id,
+                    'score' => $attempt->score,
+                    'max_score' => $attempt->max_score,
+                    'correct_count' => $attempt->correct_count,
+                    'total_questions' => $attempt->total_questions,
+                    'submitted_at' => $attempt->submitted_at->toIso8601String(),
+                ] : null,
+            ];
+        });
+
+        return Inertia::render('teacher/quizzes/show', [
+            'quiz' => $quiz,
+            'studentAttempts' => $studentAttempts,
+        ]);
+    }
+
+    public function destroy(Quiz $quiz): RedirectResponse
+    {
+        Gate::authorize('delete', $quiz);
+
+        $quiz->delete();
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Kuis berhasil dihapus.',
+        ]);
+
+        return to_route('teacher.quizzes.index');
+    }
+}
+
