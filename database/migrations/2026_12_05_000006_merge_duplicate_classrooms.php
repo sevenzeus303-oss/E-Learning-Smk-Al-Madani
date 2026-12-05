@@ -66,7 +66,7 @@ return new class extends Migration
             ]);
 
             $credits = array_sum(array_map(
-                fn (object $row) => (int) $row->credits,
+                fn (stdClass $row) => (int) $row->credits,
                 [$primary, ...$group],
             ));
 
@@ -95,7 +95,7 @@ return new class extends Migration
         // cannot be reconstructed reliably.
     }
 
-    private function backfillSingle(object $row): void
+    private function backfillSingle(stdClass $row): void
     {
         if ($row->schedule_slots !== null) {
             return;
@@ -115,7 +115,7 @@ return new class extends Migration
     /**
      * @return array<int, array{day_of_week: string, start_time: string, end_time: string}>
      */
-    private function slotsFor(object $row): array
+    private function slotsFor(stdClass $row): array
     {
         $slots = json_decode((string) ($row->schedule_slots ?? ''), true);
 
