@@ -35,9 +35,10 @@ class TwoFactorChallengeTest extends TestCase
 
         $user = User::factory()->withTwoFactor()->create();
 
-        $this->post(route('login'), [
+        $this->withCaptcha()->post(route('login'), [
             'email' => $user->email,
             'password' => 'password',
+            'captcha_answer' => self::CAPTCHA_ANSWER,
         ]);
 
         $this->get(route('two-factor.login'))

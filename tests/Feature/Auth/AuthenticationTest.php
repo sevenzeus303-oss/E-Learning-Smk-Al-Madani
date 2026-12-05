@@ -23,9 +23,10 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->post(route('login.store'), [
+        $response = $this->withCaptcha()->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'password',
+            'captcha_answer' => self::CAPTCHA_ANSWER,
         ]);
 
         $this->assertAuthenticated();
@@ -43,9 +44,10 @@ class AuthenticationTest extends TestCase
 
         $user = User::factory()->withTwoFactor()->create();
 
-        $response = $this->post(route('login'), [
+        $response = $this->withCaptcha()->post(route('login'), [
             'email' => $user->email,
             'password' => 'password',
+            'captcha_answer' => self::CAPTCHA_ANSWER,
         ]);
 
         $response->assertRedirect(route('two-factor.login'));
@@ -57,10 +59,24 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->post(route('login.store'), [
+        $this->withCaptcha()->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'wrong-password',
+            'captcha_answer' => self::CAPTCHA_ANSWER,
         ]);
+
+        $this->assertGuest();
+    }
+
+    public function test_users_can_not_authenticate_with_invalid_captcha()
+    {
+        $user = User::factory()->create();
+
+        $this->withCaptcha()->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+            'captcha_answer' => self::CAPTCHA_ANSWER + 1,
+        ])->assertSessionHasErrors('captcha_answer');
 
         $this->assertGuest();
     }
@@ -82,9 +98,10 @@ class AuthenticationTest extends TestCase
 
         RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
 
-        $response = $this->post(route('login.store'), [
+        $response = $this->withCaptcha()->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'wrong-password',
+            'captcha_answer' => self::CAPTCHA_ANSWER,
         ]);
 
         $response->assertTooManyRequests();

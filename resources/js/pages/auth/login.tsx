@@ -13,9 +13,14 @@ import { request } from '@/routes/password';
 type Props = {
     status?: string;
     canResetPassword: boolean;
+    captchaQuestion: string;
 };
 
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({
+    status,
+    canResetPassword,
+    captchaQuestion,
+}: Props) {
     return (
         <>
             <Head title="Masuk | E-Learning SMK Al-Madani" />
@@ -23,6 +28,7 @@ export default function Login({ status, canResetPassword }: Props) {
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
+                resetOnError={['captcha_answer']}
                 className="flex flex-col gap-5"
             >
                 {({ processing, errors }) => (
@@ -68,12 +74,38 @@ export default function Login({ status, canResetPassword }: Props) {
                                 <InputError message={errors.password} />
                             </div>
 
+                            <div className="grid gap-1.5">
+                                <Label
+                                    htmlFor="captcha_answer"
+                                    className="text-xs font-semibold tracking-wider text-slate-500 uppercase"
+                                >
+                                    Verifikasi Captcha
+                                </Label>
+                                <div className="flex items-center gap-3">
+                                    <span className="inline-flex h-11 shrink-0 items-center rounded-md border border-slate-200 bg-slate-100 px-3 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                                        {captchaQuestion}
+                                    </span>
+                                    <Input
+                                        id="captcha_answer"
+                                        type="text"
+                                        name="captcha_answer"
+                                        required
+                                        inputMode="numeric"
+                                        autoComplete="off"
+                                        tabIndex={3}
+                                        placeholder="Jawaban"
+                                        className="h-11 w-28 bg-slate-50 text-center dark:bg-slate-800"
+                                    />
+                                </div>
+                                <InputError message={errors.captcha_answer} />
+                            </div>
+
                             <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center space-x-2.5">
                                     <Checkbox
                                         id="remember"
                                         name="remember"
-                                        tabIndex={3}
+                                        tabIndex={4}
                                     />
                                     <Label
                                         htmlFor="remember"
@@ -87,7 +119,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     <TextLink
                                         href={request()}
                                         className="text-xs font-medium text-[#2563eb]"
-                                        tabIndex={5}
+                                        tabIndex={6}
                                     >
                                         Lupa Password?
                                     </TextLink>
@@ -97,7 +129,7 @@ export default function Login({ status, canResetPassword }: Props) {
                             <Button
                                 type="submit"
                                 className="mt-2 h-11 w-full bg-gradient-to-r from-[#37517e] to-[#2563eb] font-semibold tracking-wide text-white hover:opacity-95"
-                                tabIndex={4}
+                                tabIndex={5}
                                 disabled={processing}
                                 data-test="login-button"
                             >

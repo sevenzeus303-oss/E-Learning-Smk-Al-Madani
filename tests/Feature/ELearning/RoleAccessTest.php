@@ -72,9 +72,10 @@ class RoleAccessTest extends TestCase
             'password' => 'password',
         ]);
 
-        $response = $this->post(route('login.store'), [
+        $response = $this->withCaptcha()->post(route('login.store'), [
             'email' => '19880412',
             'password' => 'password',
+            'captcha_answer' => self::CAPTCHA_ANSWER,
         ]);
 
         $this->assertAuthenticatedAs($teacher);

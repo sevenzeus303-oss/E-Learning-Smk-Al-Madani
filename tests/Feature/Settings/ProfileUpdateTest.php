@@ -59,9 +59,10 @@ class ProfileUpdateTest extends TestCase
 
         $this->post(route('logout'));
 
-        $this->post(route('login.store'), [
+        $this->withCaptcha()->post(route('login.store'), [
             'email' => 'Test@Example.com',
             'password' => 'password',
+            'captcha_answer' => self::CAPTCHA_ANSWER,
         ]);
 
         $this->assertAuthenticatedAs($user);

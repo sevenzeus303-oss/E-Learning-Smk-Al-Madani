@@ -1,0 +1,51 @@
+services:
+    mysql:
+        image: mysql:8.4
+        profiles: ['mysql']
+        restart: unless-stopped
+        environment:
+            MYSQL_DATABASE: elearning
+            MYSQL_USER: elearning
+            MYSQL_PASSWORD: secret
+            MYSQL_ROOT_PASSWORD: rootsecret
+        ports:
+            - '3307:3306'
+        volumes:
+            - mysql_data:/var/lib/mysql
+        healthcheck:
+            test:
+                [
+                    'CMD',
+                    'mysqladmin',
+                    'ping',
+                    '-h',
+                    '127.0.0.1',
+                    '-uroot',
+                    '-prootsecret',
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+
+    mariadb:
+        image: mariadb:11.4
+        profiles: ['mariadb']
+        restart: unless-stopped
+        environment:
+            MARIADB_DATABASE: elearning
+            MARIADB_USER: elearning
+            MARIADB_PASSWORD: secret
+            MARIADB_ROOT_PASSWORD: rootsecret
+        ports:
+            - '3308:3306'
+        volumes:
+            - mariadb_data:/var/lib/mysql
+        healthcheck:
+            test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+            interval: 10s
+            timeout: 5s
+            retries: 10
+
+volumes:
+    mysql_data:
+    mariadb_data:
