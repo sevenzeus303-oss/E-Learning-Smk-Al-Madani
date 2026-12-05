@@ -65,6 +65,34 @@ class SchoolDataSeeder extends Seeder
             $teacherIds[$code] = $user->id;
         }
 
+        // Dedicated coordinator account: can record and recap attendance for
+        // every class group (10-12), independent of the teaching schedule.
+        User::query()->updateOrCreate(
+            ['email' => 'wery.koordinator@smkalmadani.sch.id'],
+            [
+                'name' => 'Wery Saputra, S.Pd.,Gr (Koordinator Absensi)',
+                'role' => UserRole::Teacher,
+                'is_attendance_coordinator' => true,
+                'identity_number' => $teachers['WS']['nuptk'],
+                'password' => 'password',
+                'email_verified_at' => now(),
+            ],
+        );
+
+        // Schedule manager account: creates and maintains the weekly subject
+        // schedule for every class group on behalf of the subject teachers.
+        User::query()->updateOrCreate(
+            ['email' => 'mauludin.jadwal@smkalmadani.sch.id'],
+            [
+                'name' => 'Mauludin, A.Md (Pengelola Jadwal)',
+                'role' => UserRole::Teacher,
+                'is_schedule_manager' => true,
+                'identity_number' => $teachers['MD']['nuptk'],
+                'password' => 'password',
+                'email_verified_at' => now(),
+            ],
+        );
+
         $students = [
             ['name' => 'ADIA CETTA RAIHANAH', 'nis' => '261755', 'class' => '10-RPL'],
             ['name' => 'AHMAD EFANDI', 'nis' => '261756', 'class' => '10-RPL'],
