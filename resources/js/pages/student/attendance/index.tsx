@@ -104,10 +104,9 @@ export default function StudentAttendanceIndex({
                                                         {session.title}
                                                     </div>
                                                     <div className="text-xs text-muted-foreground">
-                                                        {
-                                                            session.classroom
-                                                                ?.name
-                                                        }{' '}
+                                                        Kelas{' '}
+                                                        {session.class_code ??
+                                                            '-'}{' '}
                                                         •{' '}
                                                         {formatDateOnly(
                                                             session.session_date,
@@ -263,7 +262,7 @@ export default function StudentAttendanceIndex({
                                                     {session.title}
                                                 </td>
                                                 <td className="py-3 pr-4 text-muted-foreground">
-                                                    {session.classroom?.name}
+                                                    {session.class_code ?? '-'}
                                                 </td>
                                                 <td className="py-3 pr-4 text-muted-foreground">
                                                     {formatDateOnly(

@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Teacher;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Teacher\StoreClassroomRequest;
+use App\Models\AttendanceSession;
 use App\Models\Classroom;
 use App\Models\User;
+use App\Support\ClassGroup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -19,7 +22,13 @@ class ClassroomController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        $classrooms = $user->taughtClassrooms()
+        $isScheduleManager = $user->isScheduleManager();
+
+        $classrooms = $isScheduleManager
+            ? Classroom::query()
+            : $user->taughtClassrooms();
+
+        $classrooms = $classrooms
             ->with('teacher:id,name')
             ->withCount([
                 'students',
@@ -34,6 +43,15 @@ class ClassroomController extends Controller
         return Inertia::render('teacher/classrooms/index', [
             'classrooms' => $classrooms,
             'todayDay' => Classroom::currentIndonesianDay(),
+            'canManageAllClasses' => $user->isAttendanceCoordinator(),
+            'isScheduleManager' => $isScheduleManager,
+            'teachers' => $isScheduleManager
+                ? User::query()
+                    ->where('role', UserRole::Teacher)
+                    ->orderBy('name')
+                    ->get(['id', 'name'])
+                : [],
+            'classGroups' => $isScheduleManager ? ClassGroup::all() : [],
         ]);
     }
 
@@ -42,19 +60,43 @@ class ClassroomController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
+        abort_if(
+            $user->isAttendanceCoordinator(),
+            403,
+            'Akun koordinator absensi tidak dapat membuat jadwal kelas.',
+        );
+
         $validated = $request->validated();
 
+        $teacherId = $user->isScheduleManager()
+            ? (int) $validated['teacher_id']
+            : $user->id;
+
+        $scheduleSlots = $validated['schedule_slots'] ?? [];
+
+        if ($scheduleSlots === []) {
+            $scheduleSlots = [[
+                'day_of_week' => $validated['day_of_week'] ?? Classroom::currentIndonesianDay(),
+                'start_time' => $validated['start_time'] ?? '08:00',
+                'end_time' => $validated['end_time'] ?? '10:30',
+            ]];
+        }
+
+        $firstSlot = $scheduleSlots[0];
+        $classCode = $validated['class_code'] ?? null;
+
         $classroom = Classroom::create([
-            'teacher_id' => $user->id,
+            'teacher_id' => $teacherId,
             'name' => $validated['name'],
             'subject' => $validated['subject'] ?? null,
-            'class_code' => $validated['class_code'] ?? null,
+            'class_code' => $classCode,
             'course_code' => $validated['course_code'] ?? null,
             'credits' => $validated['credits'] ?? 3,
-            'room' => $validated['room'] ?? 'EL1-P1',
-            'day_of_week' => $validated['day_of_week'] ?? Classroom::currentIndonesianDay(),
-            'start_time' => $validated['start_time'] ?? '08:00',
-            'end_time' => $validated['end_time'] ?? '10:30',
+            'room' => $classCode ? 'R. '.$classCode : ($validated['room'] ?? 'EL1-P1'),
+            'day_of_week' => $firstSlot['day_of_week'],
+            'start_time' => $firstSlot['start_time'],
+            'end_time' => $firstSlot['end_time'],
+            'schedule_slots' => $scheduleSlots,
             'description' => $validated['description'] ?? null,
             'code' => Classroom::generateUniqueCode(),
         ]);
@@ -67,19 +109,28 @@ class ClassroomController extends Controller
         return to_route('teacher.classrooms.show', $classroom);
     }
 
-    public function show(Classroom $classroom): Response
+    public function show(Request $request, Classroom $classroom): Response
     {
         Gate::authorize('view', $classroom);
 
         $classroom->load([
             'students' => fn ($q) => $q->select('users.id', 'users.name', 'users.email', 'users.identity_number')->orderBy('users.name'),
-            'attendanceSessions' => fn ($q) => $q->withCount('records')->latest('session_date')->latest('id'),
-            'assignments' => fn ($q) => $q->withCount('submissions')->latest(),
-            'quizzes' => fn ($q) => $q->withCount(['questions', 'attempts'])->latest(),
         ]);
+
+        $classroom->setRelation(
+            'attendanceSessions',
+            AttendanceSession::query()
+                ->where('class_code', $classroom->class_code)
+                ->withCount('records')
+                ->latest('session_date')
+                ->latest('id')
+                ->get(),
+        );
 
         return Inertia::render('teacher/classrooms/show', [
             'classroom' => $classroom,
+            'canManageAttendance' => $request->user()?->isAttendanceCoordinator()
+                || $classroom->teacher_id === $request->user()?->id,
         ]);
     }
 
@@ -87,11 +138,60 @@ class ClassroomController extends Controller
     {
         Gate::authorize('update', $classroom);
 
-        $classroom->update($request->validated());
+        $validated = $request->validated();
+
+        if (! empty($validated['schedule_slots'])) {
+            $firstSlot = $validated['schedule_slots'][0];
+            $validated['day_of_week'] = $firstSlot['day_of_week'];
+            $validated['start_time'] = $firstSlot['start_time'];
+            $validated['end_time'] = $firstSlot['end_time'];
+        }
+
+        if (! empty($validated['class_code'])) {
+            $validated['room'] = 'R. '.$validated['class_code'];
+        }
+
+        $classroom->update($validated);
 
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => 'Informasi kelas berhasil diperbarui.',
+        ]);
+
+        return back();
+    }
+
+    public function destroyAll(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        abort_if(
+            ! $user->isScheduleManager(),
+            403,
+            'Hanya pengelola jadwal yang dapat menghapus semua jadwal.',
+        );
+
+        $validated = $request->validate([
+            'class_code' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        $classCode = $validated['class_code'] ?? null;
+
+        $query = Classroom::query();
+
+        if ($classCode !== null && $classCode !== '') {
+            $query->where('class_code', $classCode);
+        }
+
+        $deleted = $query->count();
+        $query->delete();
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $classCode
+                ? "Semua jadwal kelas {$classCode} ({$deleted} mapel) berhasil dihapus."
+                : "Semua jadwal mapel ({$deleted} mapel) berhasil dihapus.",
         ]);
 
         return back();

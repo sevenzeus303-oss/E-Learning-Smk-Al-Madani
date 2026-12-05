@@ -11,6 +11,7 @@ export type StudentSummary = {
 
 export type ClassroomSummary = {
     id: number;
+    teacher_id?: number;
     name: string;
     subject: string | null;
     class_code?: string | null;
@@ -20,6 +21,13 @@ export type ClassroomSummary = {
     day_of_week?: string | null;
     start_time?: string | null;
     end_time?: string | null;
+    schedule_slots?:
+        | {
+              day_of_week: string;
+              start_time: string;
+              end_time: string;
+          }[]
+        | null;
     code?: string;
     description?: string | null;
     students_count?: number;
@@ -63,9 +71,15 @@ export type AttendanceRecordItem = {
     checked_in_at: string | null;
 };
 
+export type ClassGroupItem = {
+    class_code: string;
+    students_count: number;
+};
+
 export type AttendanceSessionItem = {
     id: number;
     classroom_id?: number;
+    class_code?: string | null;
     title: string;
     session_date: string;
     opens_at?: string | null;
@@ -74,7 +88,12 @@ export type AttendanceSessionItem = {
     is_currently_open?: boolean;
     notes?: string | null;
     records_count?: number;
+    can_manage?: boolean;
     classroom?: ClassroomSummary;
+    teacher?: {
+        id: number;
+        name: string;
+    };
     my_record?: AttendanceRecordItem | null;
 };
 
@@ -110,6 +129,20 @@ export type AssignmentItem = {
         name: string;
     };
     my_submission?: AssignmentSubmissionItem | null;
+};
+
+export type MaterialItem = {
+    id: number;
+    classroom_id: number;
+    title: string;
+    description?: string | null;
+    file_name?: string | null;
+    link_url?: string | null;
+    created_at?: string | null;
+    teacher?: {
+        id: number;
+        name: string;
+    };
 };
 
 export type QuizQuestionItem = {

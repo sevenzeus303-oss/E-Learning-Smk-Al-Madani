@@ -1,5 +1,5 @@
-import { Head, router, useForm } from '@inertiajs/react';
-import { CheckCheck, Lock, Unlock } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { CheckCheck, FileSpreadsheet, Lock, Unlock } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -64,6 +64,17 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
     });
 
     const [toggling, setToggling] = useState(false);
+    const canManage = session.can_manage !== false;
+
+    const [sessionYear, sessionMonth] = session.session_date.split('-');
+    const semester = Number(sessionMonth) <= 6 ? 'genap' : 'ganjil';
+    const recapQuery = {
+        ...(session.class_code ? { class_code: session.class_code } : {}),
+        semester,
+        year: Number(sessionYear),
+    };
+    const recapUrl = teacherAttendance.recap.url({ query: recapQuery });
+    const exportUrl = teacherAttendance.recapExport.url({ query: recapQuery });
 
     const updateStudentStatus = (
         studentId: number,
@@ -133,18 +144,42 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                             </Badge>
                         </div>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            {session.classroom?.name} •{' '}
-                            {formatDateOnly(session.session_date)}
+                            Kelas{' '}
+                            {session.class_code ??
+                                session.classroom?.name ??
+                                '-'}{' '}
+                            • {formatDateOnly(session.session_date)}
                             {session.notes ? ` — ${session.notes}` : ''}
                         </p>
+                        {!canManage && (
+                            <p className="mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                                Absensi kelas ini sudah diambil oleh guru lain.
+                                Anda hanya dapat melihat.
+                            </p>
+                        )}
                     </div>
 
                     <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" asChild>
+                            <Link href={recapUrl}>
+                                <FileSpreadsheet className="mr-2 size-4" />
+                                Rekap Semester
+                            </Link>
+                        </Button>
+                        <Button
+                            asChild
+                            className="bg-[#168a53] text-white hover:bg-[#137546]"
+                        >
+                            <a href={exportUrl}>
+                                <FileSpreadsheet className="mr-2 size-4" />
+                                Cetak Rekap Excel
+                            </a>
+                        </Button>
                         <Button
                             type="button"
                             variant="outline"
                             onClick={handleToggle}
-                            disabled={toggling}
+                            disabled={toggling || !canManage}
                         >
                             {session.is_open ? (
                                 <>
@@ -177,7 +212,7 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                     variant="outline"
                                     size="sm"
                                     onClick={markAllPresent}
-                                    disabled={roster.length === 0}
+                                    disabled={roster.length === 0 || !canManage}
                                 >
                                     <CheckCheck className="mr-2 size-4" />
                                     Tandai Semua Hadir
@@ -185,7 +220,11 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                 <Button
                                     type="submit"
                                     size="sm"
-                                    disabled={processing || roster.length === 0}
+                                    disabled={
+                                        processing ||
+                                        roster.length === 0 ||
+                                        !canManage
+                                    }
                                 >
                                     {processing && <Spinner />}
                                     Simpan Absensi
@@ -291,6 +330,9 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                                                                 status
                                                                             }
                                                                             type="button"
+                                                                            disabled={
+                                                                                !canManage
+                                                                            }
                                                                             onClick={() =>
                                                                                 updateStudentStatus(
                                                                                     item
@@ -299,7 +341,7 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                                                                     status,
                                                                                 )
                                                                             }
-                                                                            className={`rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                                                                            className={`rounded-md border px-2.5 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
                                                                                 draft?.status ===
                                                                                 status
                                                                                     ? 'border-primary bg-primary text-primary-foreground'
@@ -333,6 +375,9 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                                                 }
                                                                 placeholder="Catatan (opsional)"
                                                                 className="h-8 min-w-[180px]"
+                                                                disabled={
+                                                                    !canManage
+                                                                }
                                                             />
                                                         </td>
                                                     </tr>

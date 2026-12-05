@@ -174,7 +174,7 @@ export default function Welcome() {
                     <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12">
                         <div className="order-2 flex flex-col justify-center text-center lg:order-1 lg:col-span-6 lg:text-left">
                             <h1 className="text-4xl leading-tight font-bold text-white sm:text-[48px] sm:leading-[56px]">
-                                MyMadani
+                                E-Learning SMK Al-Madani
                             </h1>
                             <h2 className="mt-3 mb-9 text-lg leading-relaxed font-normal text-white/65 sm:text-[23px] sm:leading-[32px]">
                                 Selamat datang di pembelajaran e-Learning SMK
@@ -424,7 +424,7 @@ export default function Welcome() {
                                 </h4>
                                 <p className="leading-6 text-[#777777]">
                                     Sistem Informasi Pembelajaran Online
-                                    E-Learning MyMadani SMK Al-Madani.
+                                    E-Learning SMK Al-Madani.
                                 </p>
                                 <div className="mt-4 flex items-center gap-2">
                                     {[Globe, Instagram, Youtube, Share2].map(

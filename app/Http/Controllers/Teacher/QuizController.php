@@ -18,6 +18,8 @@ class QuizController extends Controller
 {
     public function index(Request $request): Response
     {
+        $this->ensureQuizAccess($request);
+
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
@@ -35,6 +37,8 @@ class QuizController extends Controller
 
     public function create(Request $request): Response
     {
+        $this->ensureQuizAccess($request);
+
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
@@ -58,6 +62,8 @@ class QuizController extends Controller
 
     public function store(StoreQuizRequest $request): RedirectResponse
     {
+        $this->ensureQuizAccess($request);
+
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
@@ -104,8 +110,10 @@ class QuizController extends Controller
         return to_route('teacher.quizzes.show', $quiz);
     }
 
-    public function show(Quiz $quiz): Response
+    public function show(Request $request, Quiz $quiz): Response
     {
+        $this->ensureQuizAccess($request);
+
         Gate::authorize('view', $quiz);
 
         $quiz->load([
@@ -150,8 +158,10 @@ class QuizController extends Controller
         ]);
     }
 
-    public function destroy(Quiz $quiz): RedirectResponse
+    public function destroy(Request $request, Quiz $quiz): RedirectResponse
     {
+        $this->ensureQuizAccess($request);
+
         Gate::authorize('delete', $quiz);
 
         $quiz->delete();
@@ -162,5 +172,16 @@ class QuizController extends Controller
         ]);
 
         return to_route('teacher.quizzes.index');
+    }
+
+    private function ensureQuizAccess(Request $request): void
+    {
+        $user = $request->user();
+
+        abort_if(
+            $user?->isAttendanceCoordinator() || $user?->isScheduleManager(),
+            403,
+            'Fitur kuis tidak tersedia untuk akun ini.',
+        );
     }
 }

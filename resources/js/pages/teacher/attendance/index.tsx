@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ClipboardCheck, Plus } from 'lucide-react';
+import { ClipboardCheck, FileSpreadsheet, Plus } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -32,29 +32,23 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { dashboard } from '@/routes';
 import teacherAttendance from '@/routes/teacher/attendance';
-import {
-    formatClassroomScheduleOption,
-    formatDateOnly,
-} from '@/types/elearning';
-import type {
-    AttendanceSessionItem,
-    ClassroomSummary,
-} from '@/types/elearning';
+import { formatDateOnly } from '@/types/elearning';
+import type { AttendanceSessionItem, ClassGroupItem } from '@/types/elearning';
 
 type Props = {
     sessions: AttendanceSessionItem[];
-    classrooms: ClassroomSummary[];
+    classGroups: ClassGroupItem[];
 };
 
 export default function TeacherAttendanceIndex({
     sessions,
-    classrooms,
+    classGroups,
 }: Props) {
     const [open, setOpen] = useState(false);
     const today = new Date().toISOString().slice(0, 10);
 
     const { data, setData, post, processing, errors, reset } = useForm({
-        classroom_id: classrooms[0]?.id ? String(classrooms[0].id) : '',
+        class_code: classGroups[0]?.class_code ?? '',
         title: '',
         session_date: today,
         opens_at: '',
@@ -83,158 +77,191 @@ export default function TeacherAttendanceIndex({
                             Absensi Siswa
                         </h1>
                         <p className="text-sm text-muted-foreground">
-                            Buat sesi absensi dan kelola daftar kehadiran siswa.
+                            Buat absensi harian kelas dan kelola daftar
+                            kehadiran siswa. Satu kelas cukup diabsen sekali per
+                            hari.
                         </p>
                     </div>
 
-                    <Dialog open={open} onOpenChange={setOpen}>
-                        <DialogTrigger asChild>
-                            <Button disabled={classrooms.length === 0}>
-                                <Plus className="mr-2 size-4" />
-                                Buat Sesi Absensi
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <form onSubmit={handleSubmit}>
-                                <DialogHeader>
-                                    <DialogTitle>
-                                        Buat Sesi Absensi Baru
-                                    </DialogTitle>
-                                    <DialogDescription>
-                                        Pilih kelas dan tentukan judul pertemuan
-                                        untuk membuka absensi.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <div className="grid gap-4 py-4">
-                                    <div className="grid gap-2">
-                                        <Label>Kelas</Label>
-                                        <Select
-                                            value={data.classroom_id}
-                                            onValueChange={(value) =>
-                                                setData('classroom_id', value)
-                                            }
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button variant="outline" asChild>
+                            <Link href={teacherAttendance.recap()}>
+                                <FileSpreadsheet className="mr-2 size-4" />
+                                Rekap Semester
+                            </Link>
+                        </Button>
+
+                        <Dialog open={open} onOpenChange={setOpen}>
+                            <DialogTrigger asChild>
+                                <Button disabled={classGroups.length === 0}>
+                                    <Plus className="mr-2 size-4" />
+                                    Buat Sesi Absensi
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <form onSubmit={handleSubmit}>
+                                    <DialogHeader>
+                                        <DialogTitle>
+                                            Buat Sesi Absensi Baru
+                                        </DialogTitle>
+                                        <DialogDescription>
+                                            Pilih kelas dan tentukan judul
+                                            pertemuan untuk membuka absensi.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <div className="grid gap-4 py-4">
+                                        <div className="grid gap-2">
+                                            <Label>Kelas</Label>
+                                            <Select
+                                                value={data.class_code}
+                                                onValueChange={(value) =>
+                                                    setData('class_code', value)
+                                                }
+                                            >
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder="Pilih kelas" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {classGroups.map(
+                                                        (group) => (
+                                                            <SelectItem
+                                                                key={
+                                                                    group.class_code
+                                                                }
+                                                                value={
+                                                                    group.class_code
+                                                                }
+                                                            >
+                                                                {
+                                                                    group.class_code
+                                                                }{' '}
+                                                                (
+                                                                {
+                                                                    group.students_count
+                                                                }{' '}
+                                                                siswa)
+                                                            </SelectItem>
+                                                        ),
+                                                    )}
+                                                </SelectContent>
+                                            </Select>
+                                            <InputError
+                                                message={errors.class_code}
+                                            />
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="title">
+                                                Judul Sesi / Pertemuan
+                                            </Label>
+                                            <Input
+                                                id="title"
+                                                required
+                                                value={data.title}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'title',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="Contoh: Pertemuan 3 - Bab Persamaan Kuadrat"
+                                            />
+                                            <InputError
+                                                message={errors.title}
+                                            />
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="session_date">
+                                                Tanggal
+                                            </Label>
+                                            <Input
+                                                id="session_date"
+                                                type="date"
+                                                required
+                                                value={data.session_date}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'session_date',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={errors.session_date}
+                                            />
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="opens_at">
+                                                    Jam Buka (Opsional)
+                                                </Label>
+                                                <Input
+                                                    id="opens_at"
+                                                    type="datetime-local"
+                                                    value={data.opens_at}
+                                                    onChange={(e) =>
+                                                        setData(
+                                                            'opens_at',
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                />
+                                                <InputError
+                                                    message={errors.opens_at}
+                                                />
+                                            </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="closes_at">
+                                                    Jam Tutup (Opsional)
+                                                </Label>
+                                                <Input
+                                                    id="closes_at"
+                                                    type="datetime-local"
+                                                    value={data.closes_at}
+                                                    onChange={(e) =>
+                                                        setData(
+                                                            'closes_at',
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                />
+                                                <InputError
+                                                    message={errors.closes_at}
+                                                />
+                                            </div>
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="notes">
+                                                Catatan (Opsional)
+                                            </Label>
+                                            <Input
+                                                id="notes"
+                                                value={data.notes}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'notes',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="Keterangan tambahan"
+                                            />
+                                        </div>
+                                    </div>
+                                    <DialogFooter>
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
                                         >
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Pilih kelas" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {classrooms.map((c) => (
-                                                    <SelectItem
-                                                        key={c.id}
-                                                        value={String(c.id)}
-                                                    >
-                                                        {formatClassroomScheduleOption(
-                                                            c,
-                                                        )}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <InputError
-                                            message={errors.classroom_id}
-                                        />
-                                    </div>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="title">
-                                            Judul Sesi / Pertemuan
-                                        </Label>
-                                        <Input
-                                            id="title"
-                                            required
-                                            value={data.title}
-                                            onChange={(e) =>
-                                                setData('title', e.target.value)
-                                            }
-                                            placeholder="Contoh: Pertemuan 3 - Bab Persamaan Kuadrat"
-                                        />
-                                        <InputError message={errors.title} />
-                                    </div>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="session_date">
-                                            Tanggal
-                                        </Label>
-                                        <Input
-                                            id="session_date"
-                                            type="date"
-                                            required
-                                            value={data.session_date}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'session_date',
-                                                    e.target.value,
-                                                )
-                                            }
-                                        />
-                                        <InputError
-                                            message={errors.session_date}
-                                        />
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="opens_at">
-                                                Jam Buka (Opsional)
-                                            </Label>
-                                            <Input
-                                                id="opens_at"
-                                                type="datetime-local"
-                                                value={data.opens_at}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'opens_at',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                            />
-                                            <InputError
-                                                message={errors.opens_at}
-                                            />
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="closes_at">
-                                                Jam Tutup (Opsional)
-                                            </Label>
-                                            <Input
-                                                id="closes_at"
-                                                type="datetime-local"
-                                                value={data.closes_at}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'closes_at',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                            />
-                                            <InputError
-                                                message={errors.closes_at}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="notes">
-                                            Catatan (Opsional)
-                                        </Label>
-                                        <Input
-                                            id="notes"
-                                            value={data.notes}
-                                            onChange={(e) =>
-                                                setData('notes', e.target.value)
-                                            }
-                                            placeholder="Keterangan tambahan"
-                                        />
-                                    </div>
-                                </div>
-                                <DialogFooter>
-                                    <Button type="submit" disabled={processing}>
-                                        {processing && <Spinner />}
-                                        Simpan Sesi
-                                    </Button>
-                                </DialogFooter>
-                            </form>
-                        </DialogContent>
-                    </Dialog>
+                                            {processing && <Spinner />}
+                                            Simpan Sesi
+                                        </Button>
+                                    </DialogFooter>
+                                </form>
+                            </DialogContent>
+                        </Dialog>
+                    </div>
                 </div>
 
-                {classrooms.length === 0 ? (
+                {classGroups.length === 0 ? (
                     <Card>
                         <CardContent className="py-10 text-center text-sm text-muted-foreground">
                             Buat kelas terlebih dahulu di menu Kelas Saya
@@ -276,18 +303,30 @@ export default function TeacherAttendanceIndex({
                                         </Badge>
                                     </div>
                                     <CardDescription>
-                                        {session.classroom?.name} •{' '}
+                                        Kelas {session.class_code ?? '-'} •{' '}
                                         {formatDateOnly(session.session_date)}
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-3">
+                                    {session.teacher?.name && (
+                                        <div className="text-[11px] text-muted-foreground">
+                                            Diabsen oleh:{' '}
+                                            <strong>
+                                                {session.teacher.name}
+                                            </strong>
+                                        </div>
+                                    )}
                                     <div className="text-xs text-muted-foreground">
                                         Kehadiran tercatat:{' '}
                                         <strong>
                                             {session.records_count ?? 0}
                                         </strong>{' '}
                                         /{' '}
-                                        {session.classroom?.students_count ?? 0}{' '}
+                                        {classGroups.find(
+                                            (group) =>
+                                                group.class_code ===
+                                                session.class_code,
+                                        )?.students_count ?? 0}{' '}
                                         siswa
                                     </div>
                                     <Button

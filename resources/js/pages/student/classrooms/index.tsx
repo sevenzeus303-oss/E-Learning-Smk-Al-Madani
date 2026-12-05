@@ -16,8 +16,8 @@ import {
     Zap,
 } from 'lucide-react';
 import studentAssignments from '@/routes/student/assignments';
-import studentAttendance from '@/routes/student/attendance';
 import studentClassrooms from '@/routes/student/classrooms';
+import studentMaterials from '@/routes/student/materials';
 import studentQuizzes from '@/routes/student/quizzes';
 import type { ClassroomSummary } from '@/types/elearning';
 
@@ -443,11 +443,13 @@ function ScheduleCard({
 
                 <div className="grid grid-cols-3 gap-2">
                     <Link
-                        href={studentAttendance.index()}
+                        href={studentMaterials.index.url({
+                            query: { classroom_id: group.primary.id },
+                        })}
                         className="flex items-center justify-center gap-1 rounded-lg border border-blue-200 py-1.5 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/50"
                     >
-                        <Clock className="size-3.5" />
-                        Presensi
+                        <BookOpen className="size-3.5" />
+                        Materi
                     </Link>
                     <Link
                         href={studentQuizzes.index()}

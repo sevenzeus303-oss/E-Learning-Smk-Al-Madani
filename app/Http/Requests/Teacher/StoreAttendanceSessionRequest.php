@@ -18,13 +18,19 @@ class StoreAttendanceSessionRequest extends FormRequest
      */
     public function rules(): array
     {
-        $teacherId = $this->user()?->id;
+        $user = $this->user();
+
+        $classCodeRule = Rule::exists('classrooms', 'class_code');
+
+        if (! $user?->isAttendanceCoordinator()) {
+            $classCodeRule->where('teacher_id', $user?->id);
+        }
 
         return [
-            'classroom_id' => [
+            'class_code' => [
                 'required',
-                'integer',
-                Rule::exists('classrooms', 'id')->where('teacher_id', $teacherId),
+                'string',
+                $classCodeRule,
             ],
             'title' => ['required', 'string', 'max:255'],
             'session_date' => ['required', 'date'],

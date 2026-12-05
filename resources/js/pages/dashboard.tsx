@@ -4,6 +4,7 @@ import {
     BookOpen,
     CalendarDays,
     ChevronRight,
+    ClipboardCheck,
     ClipboardList,
     FileQuestion,
     FileText,
@@ -19,6 +20,7 @@ import studentAssignments from '@/routes/student/assignments';
 import studentClassrooms from '@/routes/student/classrooms';
 import studentQuizzes from '@/routes/student/quizzes';
 import teacherAssignments from '@/routes/teacher/assignments';
+import teacherAttendance from '@/routes/teacher/attendance';
 import teacherClassrooms from '@/routes/teacher/classrooms';
 import teacherQuizzes from '@/routes/teacher/quizzes';
 
@@ -45,7 +47,7 @@ type StudentDashboardProps = {
 type Props = TeacherDashboardProps | StudentDashboardProps;
 
 const ACADEMIC_RULES = [
-    'Presensi kehadiran wajib dilakukan sesuai jadwal mata pelajaran yang sedang berlangsung.',
+    'Presensi kehadiran dilakukan sekali setiap hari untuk kelas Anda dan dicatat oleh satu guru.',
     'Pastikan koneksi internet menggunakan Wi-Fi atau paket data pribadi yang stabil selama pembelajaran & kuis.',
     'Pengumpulan form tugas wajib dilakukan sebelum batas waktu (deadline) yang ditentukan oleh guru pengampu.',
     'Saat mengerjakan Kuis Online, baca setiap butir soal dengan teliti sebelum mengirimkan jawaban akhir.',
@@ -58,10 +60,14 @@ export default function Dashboard(props: Props) {
     const getInitials = useInitials();
     const user = auth.user;
     const isTeacher = props.role === 'teacher';
+    const isCoordinator = isTeacher && Boolean(user?.is_attendance_coordinator);
+    const isScheduleManager = isTeacher && Boolean(user?.is_schedule_manager);
     const idLabel = isTeacher ? 'NIP' : 'NIS';
 
     const jadwalUrl = isTeacher
-        ? teacherClassrooms.index.url()
+        ? isCoordinator
+            ? teacherAttendance.index.url()
+            : teacherClassrooms.index.url()
         : studentClassrooms.index.url();
     const tugasUrl = isTeacher
         ? teacherAssignments.index.url()
@@ -161,57 +167,66 @@ export default function Dashboard(props: Props) {
                                             </span>
                                             <div>
                                                 <div className="text-xs font-bold text-slate-800 dark:text-white">
-                                                    Panduan Presensi Kelas
+                                                    {isScheduleManager
+                                                        ? 'Jadwal Mata Pelajaran'
+                                                        : 'Panduan Presensi Kelas'}
                                                 </div>
                                                 <div className="text-[11px] text-slate-400">
-                                                    Jadwal & Absensi Online
+                                                    {isScheduleManager
+                                                        ? 'Kelola Jadwal Semua Kelas'
+                                                        : 'Jadwal & Absensi Online'}
                                                 </div>
                                             </div>
                                         </div>
                                         <ChevronRight className="size-4 text-slate-400" />
                                     </Link>
 
-                                    <Link
-                                        href={tugasUrl}
-                                        className="flex items-center justify-between rounded-xl border border-slate-200 p-3 transition hover:border-amber-300 hover:bg-amber-50/40 dark:border-slate-800 dark:hover:bg-slate-800"
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <span className="flex size-9 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950 dark:text-amber-300">
-                                                <FileText className="size-4" />
-                                            </span>
-                                            <div>
-                                                <div className="text-xs font-bold text-slate-800 dark:text-white">
-                                                    Tugas Pertemuan
-                                                </div>
-                                                <div className="text-[11px] text-slate-400">
-                                                    {isTeacher
-                                                        ? 'Form & Penilaian Tugas'
-                                                        : 'Kirim Tugas Guru'}
+                                    {!isScheduleManager && (
+                                        <Link
+                                            href={tugasUrl}
+                                            className="flex items-center justify-between rounded-xl border border-slate-200 p-3 transition hover:border-amber-300 hover:bg-amber-50/40 dark:border-slate-800 dark:hover:bg-slate-800"
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <span className="flex size-9 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950 dark:text-amber-300">
+                                                    <FileText className="size-4" />
+                                                </span>
+                                                <div>
+                                                    <div className="text-xs font-bold text-slate-800 dark:text-white">
+                                                        Tugas Pertemuan
+                                                    </div>
+                                                    <div className="text-[11px] text-slate-400">
+                                                        {isTeacher
+                                                            ? 'Form & Penilaian Tugas'
+                                                            : 'Kirim Tugas Guru'}
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                        <ChevronRight className="size-4 text-slate-400" />
-                                    </Link>
+                                            <ChevronRight className="size-4 text-slate-400" />
+                                        </Link>
+                                    )}
 
-                                    <Link
-                                        href={kuisUrl}
-                                        className="flex items-center justify-between rounded-xl border border-slate-200 p-3 transition hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-800 dark:hover:bg-slate-800"
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <span className="flex size-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300">
-                                                <FileQuestion className="size-4" />
-                                            </span>
-                                            <div>
-                                                <div className="text-xs font-bold text-slate-800 dark:text-white">
-                                                    Panduan Kuis
-                                                </div>
-                                                <div className="text-[11px] text-slate-400">
-                                                    Kuis Online Mata Pelajaran
+                                    {!isCoordinator && !isScheduleManager && (
+                                        <Link
+                                            href={kuisUrl}
+                                            className="flex items-center justify-between rounded-xl border border-slate-200 p-3 transition hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-800 dark:hover:bg-slate-800"
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <span className="flex size-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300">
+                                                    <FileQuestion className="size-4" />
+                                                </span>
+                                                <div>
+                                                    <div className="text-xs font-bold text-slate-800 dark:text-white">
+                                                        Panduan Kuis
+                                                    </div>
+                                                    <div className="text-[11px] text-slate-400">
+                                                        Kuis Online Mata
+                                                        Pelajaran
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                        <ChevronRight className="size-4 text-slate-400" />
-                                    </Link>
+                                            <ChevronRight className="size-4 text-slate-400" />
+                                        </Link>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -225,96 +240,121 @@ export default function Dashboard(props: Props) {
                                 <div>
                                     <div className="flex items-center gap-3">
                                         <span className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-[#1e40af] dark:bg-blue-950 dark:text-blue-300">
-                                            <CalendarDays className="size-5" />
+                                            {isCoordinator ? (
+                                                <ClipboardCheck className="size-5" />
+                                            ) : (
+                                                <CalendarDays className="size-5" />
+                                            )}
                                         </span>
                                         <div>
                                             <h3 className="text-sm font-bold text-slate-800 dark:text-white">
-                                                Jadwal Mata Pelajaran
+                                                {isCoordinator
+                                                    ? 'Absensi Semua Kelas'
+                                                    : isScheduleManager
+                                                      ? 'Kelola Jadwal Semua Kelas'
+                                                      : 'Jadwal Mata Pelajaran'}
                                             </h3>
                                             <p className="text-[11px] text-slate-400">
-                                                {props.stats.classrooms_count}{' '}
-                                                Kelas Terdaftar
+                                                {isCoordinator
+                                                    ? 'Kelas 10 s.d. 12'
+                                                    : `${props.stats.classrooms_count} Kelas Terdaftar`}
                                             </p>
                                         </div>
                                     </div>
                                     <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                                        {isTeacher
-                                            ? 'Kelola jadwal kelas, buka sesi absensi, dan catat kehadiran siswa.'
-                                            : 'Akses jadwal mata pelajaran hari ini dan lakukan absensi kelas.'}
+                                        {isCoordinator
+                                            ? 'Catat kehadiran harian dan unduh rekap semester untuk seluruh kelas 10 sampai 12.'
+                                            : isScheduleManager
+                                              ? 'Buat dan atur jadwal mata pelajaran untuk seluruh kelas beserta guru pengampunya.'
+                                              : isTeacher
+                                                ? 'Kelola jadwal kelas, buka sesi absensi, dan catat kehadiran siswa.'
+                                                : 'Akses jadwal mata pelajaran hari ini dan lakukan absensi kelas.'}
                                     </p>
                                 </div>
                                 <Link
-                                    href={jadwalUrl}
+                                    href={
+                                        isCoordinator
+                                            ? teacherAttendance.index()
+                                            : jadwalUrl
+                                    }
                                     className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/50 py-2 text-xs font-semibold text-[#1e40af] transition hover:bg-blue-100/70 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300"
                                 >
-                                    Buka Jadwal Pelajaran
+                                    {isCoordinator
+                                        ? 'Buka Absensi'
+                                        : isScheduleManager
+                                          ? 'Kelola Jadwal'
+                                          : 'Buka Jadwal Pelajaran'}
                                     <ArrowRight className="size-3.5" />
                                 </Link>
                             </div>
 
                             {/* Card 2: Tugas Kelas */}
-                            <div className="flex flex-col justify-between rounded-2xl border border-t-[3px] border-slate-200 border-t-amber-400 bg-white p-5 shadow-xs dark:border-slate-800 dark:border-t-amber-400 dark:bg-slate-900">
-                                <div>
-                                    <div className="flex items-center gap-3">
-                                        <span className="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950 dark:text-amber-300">
-                                            <FileText className="size-5" />
-                                        </span>
-                                        <div>
-                                            <h3 className="text-sm font-bold text-slate-800 dark:text-white">
-                                                Form & Tugas
-                                            </h3>
-                                            <p className="text-[11px] text-slate-400">
-                                                {props.role === 'teacher'
-                                                    ? `${props.stats.pending_grading_count} Menunggu Nilai`
-                                                    : `${props.stats.pending_assignments_count} Tugas Aktif`}
-                                            </p>
+                            {!isScheduleManager && (
+                                <div className="flex flex-col justify-between rounded-2xl border border-t-[3px] border-slate-200 border-t-amber-400 bg-white p-5 shadow-xs dark:border-slate-800 dark:border-t-amber-400 dark:bg-slate-900">
+                                    <div>
+                                        <div className="flex items-center gap-3">
+                                            <span className="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950 dark:text-amber-300">
+                                                <FileText className="size-5" />
+                                            </span>
+                                            <div>
+                                                <h3 className="text-sm font-bold text-slate-800 dark:text-white">
+                                                    Form & Tugas
+                                                </h3>
+                                                <p className="text-[11px] text-slate-400">
+                                                    {props.role === 'teacher'
+                                                        ? `${props.stats.pending_grading_count} Menunggu Nilai`
+                                                        : `${props.stats.pending_assignments_count} Tugas Aktif`}
+                                                </p>
+                                            </div>
                                         </div>
+                                        <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                                            {isTeacher
+                                                ? 'Buat form tugas untuk siswa, unduh jawaban, dan berikan penilaian.'
+                                                : 'Lihat instruksi tugas dari guru dan unggah berkas jawaban Anda.'}
+                                        </p>
                                     </div>
-                                    <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                                        {isTeacher
-                                            ? 'Buat form tugas untuk siswa, unduh jawaban, dan berikan penilaian.'
-                                            : 'Lihat instruksi tugas dari guru dan unggah berkas jawaban Anda.'}
-                                    </p>
+                                    <Link
+                                        href={tugasUrl}
+                                        className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/50 py-2 text-xs font-semibold text-amber-700 transition hover:bg-amber-100/70 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
+                                    >
+                                        Buka Ruang Tugas
+                                        <ArrowRight className="size-3.5" />
+                                    </Link>
                                 </div>
-                                <Link
-                                    href={tugasUrl}
-                                    className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/50 py-2 text-xs font-semibold text-amber-700 transition hover:bg-amber-100/70 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
-                                >
-                                    Buka Ruang Tugas
-                                    <ArrowRight className="size-3.5" />
-                                </Link>
-                            </div>
+                            )}
 
                             {/* Card 3: Kuis Online */}
-                            <div className="flex flex-col justify-between rounded-2xl border border-t-[3px] border-slate-200 border-t-emerald-500 bg-white p-5 shadow-xs dark:border-slate-800 dark:border-t-emerald-500 dark:bg-slate-900">
-                                <div>
-                                    <div className="flex items-center gap-3">
-                                        <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300">
-                                            <FileQuestion className="size-5" />
-                                        </span>
-                                        <div>
-                                            <h3 className="text-sm font-bold text-slate-800 dark:text-white">
-                                                Kuis Online
-                                            </h3>
-                                            <p className="text-[11px] text-slate-400">
-                                                Evaluasi Mata Pelajaran
-                                            </p>
+                            {!isCoordinator && !isScheduleManager && (
+                                <div className="flex flex-col justify-between rounded-2xl border border-t-[3px] border-slate-200 border-t-emerald-500 bg-white p-5 shadow-xs dark:border-slate-800 dark:border-t-emerald-500 dark:bg-slate-900">
+                                    <div>
+                                        <div className="flex items-center gap-3">
+                                            <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300">
+                                                <FileQuestion className="size-5" />
+                                            </span>
+                                            <div>
+                                                <h3 className="text-sm font-bold text-slate-800 dark:text-white">
+                                                    Kuis Online
+                                                </h3>
+                                                <p className="text-[11px] text-slate-400">
+                                                    Evaluasi Mata Pelajaran
+                                                </p>
+                                            </div>
                                         </div>
+                                        <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                                            {isTeacher
+                                                ? 'Susun soal kuis pilihan ganda dan pantau rekap nilai otomatis siswa.'
+                                                : 'Kerjakan kuis pertemuan pada mata pelajaran yang Anda ikuti.'}
+                                        </p>
                                     </div>
-                                    <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                                        {isTeacher
-                                            ? 'Susun soal kuis pilihan ganda dan pantau rekap nilai otomatis siswa.'
-                                            : 'Kerjakan kuis pertemuan pada mata pelajaran yang Anda ikuti.'}
-                                    </p>
+                                    <Link
+                                        href={kuisUrl}
+                                        className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/50 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100/70 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                    >
+                                        Buka Kuis
+                                        <ArrowRight className="size-3.5" />
+                                    </Link>
                                 </div>
-                                <Link
-                                    href={kuisUrl}
-                                    className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/50 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100/70 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
-                                >
-                                    Buka Kuis
-                                    <ArrowRight className="size-3.5" />
-                                </Link>
-                            </div>
+                            )}
                         </div>
 
                         {/* Numbered Rules Card (Screenshot 1 bottom-right) */}

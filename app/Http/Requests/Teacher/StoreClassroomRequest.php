@@ -18,7 +18,9 @@ class StoreClassroomRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $user = $this->user();
+
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'subject' => ['nullable', 'string', 'max:255'],
             'class_code' => ['nullable', 'string', 'max:40'],
@@ -32,7 +34,25 @@ class StoreClassroomRequest extends FormRequest
             ],
             'start_time' => ['nullable', 'string', 'max:5'],
             'end_time' => ['nullable', 'string', 'max:5'],
+            'schedule_slots' => ['nullable', 'array', 'min:1'],
+            'schedule_slots.*.day_of_week' => [
+                'required_with:schedule_slots',
+                'string',
+                Rule::in(['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']),
+            ],
+            'schedule_slots.*.start_time' => ['required_with:schedule_slots', 'string', 'max:5'],
+            'schedule_slots.*.end_time' => ['required_with:schedule_slots', 'string', 'max:5'],
             'description' => ['nullable', 'string', 'max:2000'],
         ];
+
+        if ($user?->isScheduleManager()) {
+            $rules['teacher_id'] = [
+                'required',
+                'integer',
+                Rule::exists('users', 'id')->where('role', 'teacher'),
+            ];
+        }
+
+        return $rules;
     }
 }

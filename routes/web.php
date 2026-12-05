@@ -35,11 +35,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->group(function () {
             Route::get('classrooms', [TeacherClassroomController::class, 'index'])->name('classrooms.index');
             Route::post('classrooms', [TeacherClassroomController::class, 'store'])->name('classrooms.store');
+            Route::delete('classrooms', [TeacherClassroomController::class, 'destroyAll'])->name('classrooms.destroy-all');
             Route::get('classrooms/{classroom}', [TeacherClassroomController::class, 'show'])->name('classrooms.show');
             Route::patch('classrooms/{classroom}', [TeacherClassroomController::class, 'update'])->name('classrooms.update');
             Route::delete('classrooms/{classroom}', [TeacherClassroomController::class, 'destroy'])->name('classrooms.destroy');
 
             Route::get('attendance', [TeacherAttendanceController::class, 'index'])->name('attendance.index');
+            Route::get('attendance/recap', [TeacherAttendanceController::class, 'recap'])->name('attendance.recap');
+            Route::get('attendance/recap/export', [TeacherAttendanceController::class, 'exportRecap'])->name('attendance.recap-export');
             Route::post('attendance', [TeacherAttendanceController::class, 'store'])->name('attendance.store');
             Route::get('attendance/{attendanceSession}', [TeacherAttendanceController::class, 'show'])->name('attendance.show');
             Route::patch('attendance/{attendanceSession}/toggle', [TeacherAttendanceController::class, 'toggle'])->name('attendance.toggle');

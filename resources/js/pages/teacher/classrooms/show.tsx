@@ -1,12 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    ClipboardCheck,
-    FileQuestion,
-    FileText,
-    Plus,
-    Users,
-} from 'lucide-react';
+import { ArrowLeft, ClipboardCheck, Users } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -30,37 +23,35 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import teacherAssignments from '@/routes/teacher/assignments';
 import teacherAttendance from '@/routes/teacher/attendance';
 import teacherClassrooms from '@/routes/teacher/classrooms';
-import teacherQuizzes from '@/routes/teacher/quizzes';
-import { formatDateOnly, formatDateTime } from '@/types/elearning';
+import { formatDateOnly } from '@/types/elearning';
 import type {
-    AssignmentItem,
     AttendanceSessionItem,
     ClassroomSummary,
-    QuizItem,
     StudentSummary,
 } from '@/types/elearning';
 
 type ClassroomDetail = ClassroomSummary & {
     students: StudentSummary[];
     attendance_sessions: AttendanceSessionItem[];
-    assignments: AssignmentItem[];
-    quizzes: QuizItem[];
 };
 
 type Props = {
     classroom: ClassroomDetail;
+    canManageAttendance: boolean;
 };
 
-export default function TeacherClassroomShow({ classroom }: Props) {
+export default function TeacherClassroomShow({
+    classroom,
+    canManageAttendance,
+}: Props) {
     const [sessionOpen, setSessionOpen] = useState(false);
 
     const today = new Date().toISOString().slice(0, 10);
 
     const { data, setData, post, processing, errors, reset } = useForm({
-        classroom_id: classroom.id,
+        class_code: classroom.class_code ?? '',
         title: '',
         session_date: today,
         is_open: true,
@@ -76,6 +67,24 @@ export default function TeacherClassroomShow({ classroom }: Props) {
             },
         });
     };
+
+    const scheduleSlots =
+        classroom.schedule_slots && classroom.schedule_slots.length > 0
+            ? classroom.schedule_slots
+            : classroom.day_of_week
+              ? [
+                    {
+                        day_of_week: classroom.day_of_week,
+                        start_time: classroom.start_time ?? '08:00',
+                        end_time: classroom.end_time ?? '10:30',
+                    },
+                ]
+              : [];
+    const scheduleText = scheduleSlots
+        .map(
+            (slot) => `${slot.day_of_week} ${slot.start_time}-${slot.end_time}`,
+        )
+        .join(' • ');
 
     return (
         <>
@@ -96,289 +105,182 @@ export default function TeacherClassroomShow({ classroom }: Props) {
                             </h1>
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-                            Kelas: {classroom.class_code ?? 'XI.TKJ.1'} • Hari:{' '}
-                            {classroom.day_of_week ?? '-'} (
-                            {classroom.start_time ?? '08:00'}-
-                            {classroom.end_time ?? '10:30'}) • Ruang:{' '}
-                            {classroom.room ?? 'EL1-P1'}
+                            Kelas: {classroom.class_code ?? 'XI.TKJ.1'} •{' '}
+                            {scheduleText || 'Belum ada jadwal'} • Ruang:{' '}
+                            {classroom.room ??
+                                `R. ${classroom.class_code ?? '-'}`}
                         </p>
                     </div>
 
                     <div className="flex flex-wrap gap-2">
-                        <Dialog
-                            open={sessionOpen}
-                            onOpenChange={setSessionOpen}
-                        >
-                            <DialogTrigger asChild>
-                                <Button variant="outline" size="sm">
-                                    <ClipboardCheck className="mr-1.5 size-4" />
-                                    Buka Sesi Absensi
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent>
-                                <form onSubmit={handleCreateSession}>
-                                    <DialogHeader>
-                                        <DialogTitle>
-                                            Buat Sesi Absensi
-                                        </DialogTitle>
-                                        <DialogDescription>
-                                            Siswa di kelas {classroom.name} bisa
-                                            langsung mengisi absensi saat sesi
-                                            dibuka.
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    <div className="grid gap-4 py-4">
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="title">
-                                                Judul Pertemuan
-                                            </Label>
-                                            <Input
-                                                id="title"
-                                                required
-                                                value={data.title}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'title',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                placeholder="Contoh: Pertemuan 3 - Materi & Praktik"
-                                            />
-                                            <InputError
-                                                message={errors.title}
-                                            />
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="session_date">
-                                                Tanggal
-                                            </Label>
-                                            <Input
-                                                id="session_date"
-                                                type="date"
-                                                required
-                                                value={data.session_date}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'session_date',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                            />
-                                            <InputError
-                                                message={errors.session_date}
-                                            />
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="notes">
-                                                Catatan (Opsional)
-                                            </Label>
-                                            <Input
-                                                id="notes"
-                                                value={data.notes}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'notes',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                placeholder="Instruksi singkat untuk siswa"
-                                            />
-                                        </div>
-                                    </div>
-                                    <DialogFooter>
-                                        <Button
-                                            type="submit"
-                                            disabled={processing}
-                                        >
-                                            {processing && <Spinner />}
-                                            Buat & Buka Sesi
-                                        </Button>
-                                    </DialogFooter>
-                                </form>
-                            </DialogContent>
-                        </Dialog>
-
-                        <Button variant="outline" size="sm" asChild>
-                            <Link
-                                href={teacherQuizzes.create.url({
-                                    query: { classroom_id: classroom.id },
-                                })}
+                        {canManageAttendance && (
+                            <Dialog
+                                open={sessionOpen}
+                                onOpenChange={setSessionOpen}
                             >
-                                <FileQuestion className="mr-1.5 size-4" />
-                                Buat Kuis
-                            </Link>
-                        </Button>
-
-                        <Button
-                            size="sm"
-                            className="bg-[#1e40af] text-white hover:bg-[#1e3a8a]"
-                            asChild
-                        >
-                            <Link
-                                href={teacherAssignments.create.url({
-                                    query: { classroom_id: classroom.id },
-                                })}
-                            >
-                                <Plus className="mr-1.5 size-4" />
-                                Buat Form Tugas
-                            </Link>
-                        </Button>
+                                <DialogTrigger asChild>
+                                    <Button variant="outline" size="sm">
+                                        <ClipboardCheck className="mr-1.5 size-4" />
+                                        Buka Sesi Absensi
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <form onSubmit={handleCreateSession}>
+                                        <DialogHeader>
+                                            <DialogTitle>
+                                                Buat Sesi Absensi
+                                            </DialogTitle>
+                                            <DialogDescription>
+                                                Absensi harian untuk kelas{' '}
+                                                {classroom.class_code ??
+                                                    classroom.name}
+                                                . Satu kelas cukup diabsen
+                                                sekali per hari.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <InputError
+                                            message={errors.class_code}
+                                            className="mb-2"
+                                        />
+                                        <div className="grid gap-4 py-4">
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="title">
+                                                    Judul Pertemuan
+                                                </Label>
+                                                <Input
+                                                    id="title"
+                                                    required
+                                                    value={data.title}
+                                                    onChange={(e) =>
+                                                        setData(
+                                                            'title',
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="Contoh: Pertemuan 3 - Materi & Praktik"
+                                                />
+                                                <InputError
+                                                    message={errors.title}
+                                                />
+                                            </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="session_date">
+                                                    Tanggal
+                                                </Label>
+                                                <Input
+                                                    id="session_date"
+                                                    type="date"
+                                                    required
+                                                    value={data.session_date}
+                                                    onChange={(e) =>
+                                                        setData(
+                                                            'session_date',
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                />
+                                                <InputError
+                                                    message={
+                                                        errors.session_date
+                                                    }
+                                                />
+                                            </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="notes">
+                                                    Catatan (Opsional)
+                                                </Label>
+                                                <Input
+                                                    id="notes"
+                                                    value={data.notes}
+                                                    onChange={(e) =>
+                                                        setData(
+                                                            'notes',
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="Instruksi singkat untuk siswa"
+                                                />
+                                            </div>
+                                        </div>
+                                        <DialogFooter>
+                                            <Button
+                                                type="submit"
+                                                disabled={processing}
+                                            >
+                                                {processing && <Spinner />}
+                                                Buat & Buka Sesi
+                                            </Button>
+                                        </DialogFooter>
+                                    </form>
+                                </DialogContent>
+                            </Dialog>
+                        )}
                     </div>
                 </div>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-base">
-                                <ClipboardCheck className="size-4 text-[#1e40af]" />
-                                Sesi Absensi (
-                                {classroom.attendance_sessions.length})
-                            </CardTitle>
-                            <CardDescription>
-                                Klik sesi untuk mengisi atau cek kehadiran siswa
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            {classroom.attendance_sessions.length === 0 ? (
-                                <p className="text-sm text-muted-foreground">
-                                    Belum ada sesi absensi.
-                                </p>
-                            ) : (
-                                <div className="space-y-2.5">
-                                    {classroom.attendance_sessions.map(
-                                        (session) => (
-                                            <Link
-                                                key={session.id}
-                                                href={teacherAttendance.show(
-                                                    session.id,
-                                                )}
-                                                className="flex items-center justify-between rounded-xl border p-3 text-xs transition hover:bg-accent/50"
-                                            >
-                                                <div>
-                                                    <div className="font-semibold">
-                                                        {session.title}
-                                                    </div>
-                                                    <div className="text-[11px] text-muted-foreground">
-                                                        {formatDateOnly(
-                                                            session.session_date,
-                                                        )}{' '}
-                                                        •{' '}
-                                                        {session.records_count ??
-                                                            0}{' '}
-                                                        tercatat
-                                                    </div>
-                                                </div>
-                                                <Badge
-                                                    variant={
-                                                        session.is_open
-                                                            ? 'default'
-                                                            : 'secondary'
-                                                    }
-                                                >
-                                                    {session.is_open
-                                                        ? 'Dibuka'
-                                                        : 'Ditutup'}
-                                                </Badge>
-                                            </Link>
-                                        ),
-                                    )}
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-base">
-                                <FileText className="size-4 text-amber-600" />
-                                Form Tugas ({classroom.assignments.length})
-                            </CardTitle>
-                            <CardDescription>
-                                Klik tugas untuk memeriksa pengumpulan & nilai
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            {classroom.assignments.length === 0 ? (
-                                <p className="text-sm text-muted-foreground">
-                                    Belum ada tugas.
-                                </p>
-                            ) : (
-                                <div className="space-y-2.5">
-                                    {classroom.assignments.map((assignment) => (
-                                        <Link
-                                            key={assignment.id}
-                                            href={teacherAssignments.show(
-                                                assignment.id,
-                                            )}
-                                            className="flex items-center justify-between rounded-xl border p-3 text-xs transition hover:bg-accent/50"
-                                        >
-                                            <div>
-                                                <div className="font-semibold">
-                                                    {assignment.title}
-                                                </div>
-                                                <div className="text-[11px] text-muted-foreground">
-                                                    Batas:{' '}
-                                                    {formatDateTime(
-                                                        assignment.due_at,
+                    {canManageAttendance && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-base">
+                                    <ClipboardCheck className="size-4 text-[#1e40af]" />
+                                    Sesi Absensi (
+                                    {classroom.attendance_sessions.length})
+                                </CardTitle>
+                                <CardDescription>
+                                    Klik sesi untuk mengisi atau cek kehadiran
+                                    siswa
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {classroom.attendance_sessions.length === 0 ? (
+                                    <p className="text-sm text-muted-foreground">
+                                        Belum ada sesi absensi.
+                                    </p>
+                                ) : (
+                                    <div className="space-y-2.5">
+                                        {classroom.attendance_sessions.map(
+                                            (session) => (
+                                                <Link
+                                                    key={session.id}
+                                                    href={teacherAttendance.show(
+                                                        session.id,
                                                     )}
-                                                </div>
-                                            </div>
-                                            <Badge variant="outline">
-                                                {assignment.submissions_count ??
-                                                    0}{' '}
-                                                kumpul
-                                            </Badge>
-                                        </Link>
-                                    ))}
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-base">
-                                <FileQuestion className="size-4 text-emerald-600" />
-                                Kuis Kelas ({classroom.quizzes.length})
-                            </CardTitle>
-                            <CardDescription>
-                                Daftar evaluasi kuis pilihan ganda kelas ini
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            {classroom.quizzes.length === 0 ? (
-                                <p className="text-sm text-muted-foreground">
-                                    Belum ada kuis.
-                                </p>
-                            ) : (
-                                <div className="space-y-2.5">
-                                    {classroom.quizzes.map((quiz) => (
-                                        <Link
-                                            key={quiz.id}
-                                            href={teacherQuizzes.show(quiz.id)}
-                                            className="flex items-center justify-between rounded-xl border p-3 text-xs transition hover:bg-accent/50"
-                                        >
-                                            <div>
-                                                <div className="font-semibold">
-                                                    {quiz.title}
-                                                </div>
-                                                <div className="text-[11px] text-muted-foreground">
-                                                    {quiz.questions_count ?? 0}{' '}
-                                                    Soal •{' '}
-                                                    {quiz.duration_minutes}{' '}
-                                                    Menit
-                                                </div>
-                                            </div>
-                                            <Badge variant="outline">
-                                                {quiz.attempts_count ?? 0}{' '}
-                                                selesai
-                                            </Badge>
-                                        </Link>
-                                    ))}
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
+                                                    className="flex items-center justify-between rounded-xl border p-3 text-xs transition hover:bg-accent/50"
+                                                >
+                                                    <div>
+                                                        <div className="font-semibold">
+                                                            {session.title}
+                                                        </div>
+                                                        <div className="text-[11px] text-muted-foreground">
+                                                            {formatDateOnly(
+                                                                session.session_date,
+                                                            )}{' '}
+                                                            •{' '}
+                                                            {session.records_count ??
+                                                                0}{' '}
+                                                            tercatat
+                                                        </div>
+                                                    </div>
+                                                    <Badge
+                                                        variant={
+                                                            session.is_open
+                                                                ? 'default'
+                                                                : 'secondary'
+                                                        }
+                                                    >
+                                                        {session.is_open
+                                                            ? 'Dibuka'
+                                                            : 'Ditutup'}
+                                                    </Badge>
+                                                </Link>
+                                            ),
+                                        )}
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+                    )}
 
                     <Card>
                         <CardHeader>

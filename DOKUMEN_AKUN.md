@@ -31,6 +31,10 @@ Dokumen ini berisi daftar akun login E-Learning SMK Al-Madani yang dibuat dari d
 
 ## Akun Guru
 
+wery.koordinator@smkalmadani.sch.id (Bisa Rekap absensi)
+password
+Email: mauludin.jadwal@smkalmadani.sch.id (bisa nambah dan edit jadwal)
+
 |  No | Nama                           | Jabatan             | Mata Pelajaran                              | NUPTK            | Email                         | Password   |
 | --: | ------------------------------ | ------------------- | ------------------------------------------- | ---------------- | ----------------------------- | ---------- |
 |   1 | Hamid Darmadi, M.Pd            | Kepala Sekolah      | CONVERSATION                                | 2443765666120003 | hamid@smkalmadani.sch.id      | `password` |

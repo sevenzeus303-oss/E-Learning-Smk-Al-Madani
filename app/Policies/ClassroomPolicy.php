@@ -9,6 +9,10 @@ class ClassroomPolicy
 {
     public function view(User $user, Classroom $classroom): bool
     {
+        if ($user->isScheduleManager()) {
+            return true;
+        }
+
         if ($user->isTeacher()) {
             return $classroom->teacher_id === $user->id;
         }
@@ -18,11 +22,13 @@ class ClassroomPolicy
 
     public function update(User $user, Classroom $classroom): bool
     {
-        return $user->isTeacher() && $classroom->teacher_id === $user->id;
+        return $user->isTeacher()
+            && ($user->isScheduleManager() || $classroom->teacher_id === $user->id);
     }
 
     public function delete(User $user, Classroom $classroom): bool
     {
-        return $user->isTeacher() && $classroom->teacher_id === $user->id;
+        return $user->isTeacher()
+            && ($user->isScheduleManager() || $classroom->teacher_id === $user->id);
     }
 }

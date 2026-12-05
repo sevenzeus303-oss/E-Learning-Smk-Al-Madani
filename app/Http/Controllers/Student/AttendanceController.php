@@ -21,10 +21,13 @@ class AttendanceController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        $classroomIds = $user->enrolledClassrooms()->pluck('classrooms.id');
+        $classCodes = $user->enrolledClassrooms()
+            ->whereNotNull('classrooms.class_code')
+            ->distinct()
+            ->pluck('classrooms.class_code');
 
         $sessions = AttendanceSession::query()
-            ->whereIn('classroom_id', $classroomIds)
+            ->whereIn('class_code', $classCodes)
             ->with('classroom:id,name,subject')
             ->latest('session_date')
             ->latest('id')
@@ -42,6 +45,7 @@ class AttendanceController extends Controller
             return [
                 'id' => $session->id,
                 'title' => $session->title,
+                'class_code' => $session->class_code,
                 'session_date' => $session->session_date->toDateString(),
                 'opens_at' => $session->opens_at?->toIso8601String(),
                 'closes_at' => $session->closes_at?->toIso8601String(),

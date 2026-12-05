@@ -37,7 +37,7 @@ export default function AuthSimpleLayout({
                     </Link>
 
                     <h2 className="mb-2 text-5xl font-bold tracking-tight">
-                        MyMadani
+                        E-Learning SMK Al-Madani
                     </h2>
                     <p className="text-lg leading-snug font-semibold text-white/90">
                         E-Learning Resmi

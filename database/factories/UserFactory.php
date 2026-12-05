@@ -53,6 +53,22 @@ class UserFactory extends Factory
         ]);
     }
 
+    public function attendanceCoordinator(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::Teacher,
+            'is_attendance_coordinator' => true,
+        ]);
+    }
+
+    public function scheduleManager(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::Teacher,
+            'is_schedule_manager' => true,
+        ]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */

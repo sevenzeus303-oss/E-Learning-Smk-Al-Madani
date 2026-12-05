@@ -7,6 +7,7 @@ use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
 use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
+use App\Models\Classroom;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -20,7 +21,9 @@ class DashboardController extends Controller
         abort_unless($user instanceof User, 401);
 
         if ($user->isTeacher()) {
-            $classrooms = $user->taughtClassrooms()
+            $classrooms = ($user->isScheduleManager()
+                    ? Classroom::query()
+                    : $user->taughtClassrooms())
                 ->withCount([
                     'students',
                     'attendanceSessions',
@@ -30,11 +33,11 @@ class DashboardController extends Controller
                 ->latest()
                 ->get();
 
-            $classroomIds = $classrooms->pluck('id');
+            $classCodes = $classrooms->pluck('class_code')->filter()->unique();
 
             $totalStudents = $classrooms->sum('students_count');
             $openSessionsCount = AttendanceSession::query()
-                ->whereIn('classroom_id', $classroomIds)
+                ->whereIn('class_code', $classCodes)
                 ->where('is_open', true)
                 ->count();
             $pendingGradingCount = AssignmentSubmission::query()
@@ -43,7 +46,7 @@ class DashboardController extends Controller
                 ->count();
 
             $recentSessions = AttendanceSession::query()
-                ->where('teacher_id', $user->id)
+                ->whereIn('class_code', $classCodes)
                 ->with(['classroom:id,name,subject'])
                 ->withCount('records')
                 ->latest('session_date')
@@ -82,9 +85,10 @@ class DashboardController extends Controller
             ->get();
 
         $classroomIds = $enrolledClassrooms->pluck('id');
+        $classCodes = $enrolledClassrooms->pluck('class_code')->filter()->unique();
 
         $openSessions = AttendanceSession::query()
-            ->whereIn('classroom_id', $classroomIds)
+            ->whereIn('class_code', $classCodes)
             ->where('is_open', true)
             ->with(['classroom:id,name,subject'])
             ->latest('session_date')
@@ -138,7 +142,7 @@ class DashboardController extends Controller
         });
 
         $totalSessions = AttendanceSession::query()
-            ->whereIn('classroom_id', $classroomIds)
+            ->whereIn('class_code', $classCodes)
             ->count();
         $presentCount = AttendanceRecord::query()
             ->where('student_id', $user->id)

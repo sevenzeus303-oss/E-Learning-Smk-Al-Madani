@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import {
     CalendarDays,
     ChevronDown,
+    ClipboardCheck,
     FileQuestion,
     LayoutGrid,
     LogOut,
@@ -33,6 +34,7 @@ import profil from '@/routes/profil';
 import studentClassrooms from '@/routes/student/classrooms';
 import studentQuizzes from '@/routes/student/quizzes';
 import teacherClassrooms from '@/routes/teacher/classrooms';
+import teacherAttendance from '@/routes/teacher/attendance';
 import teacherQuizzes from '@/routes/teacher/quizzes';
 
 export function AppSidebar() {
@@ -40,6 +42,10 @@ export function AppSidebar() {
     const { auth } = page.props;
     const currentUrl = page.url;
     const isTeacher = auth.user?.role === 'teacher';
+    const isCoordinator =
+        isTeacher && Boolean(auth.user?.is_attendance_coordinator);
+    const isScheduleManager =
+        isTeacher && Boolean(auth.user?.is_schedule_manager);
     const { state } = useSidebar();
     const isCollapsed = state === 'collapsed';
 
@@ -196,15 +202,28 @@ export function AppSidebar() {
                                         Jadwal Mata Pelajaran
                                     </Link>
                                 </DropdownMenuItem>
-                                <DropdownMenuItem asChild>
-                                    <Link
-                                        href={kuisHref}
-                                        className="cursor-pointer"
-                                    >
-                                        <FileQuestion className="mr-2 size-4 text-emerald-600" />
-                                        Kuis
-                                    </Link>
-                                </DropdownMenuItem>
+                                {!isCoordinator && !isScheduleManager && (
+                                    <DropdownMenuItem asChild>
+                                        <Link
+                                            href={kuisHref}
+                                            className="cursor-pointer"
+                                        >
+                                            <FileQuestion className="mr-2 size-4 text-emerald-600" />
+                                            Kuis
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
+                                {isTeacher && !isScheduleManager && (
+                                    <DropdownMenuItem asChild>
+                                        <Link
+                                            href={teacherAttendance.index()}
+                                            className="cursor-pointer"
+                                        >
+                                            <ClipboardCheck className="mr-2 size-4 text-sky-600" />
+                                            Absensi Siswa
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     ) : (
@@ -258,23 +277,48 @@ export function AppSidebar() {
                                         />
                                         <span>Jadwal Mata Pelajaran</span>
                                     </Link>
-                                    <Link
-                                        href={kuisHref}
-                                        className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition ${
-                                            isKuisActive
-                                                ? 'font-semibold text-[#1e40af] dark:text-blue-400'
-                                                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                                        }`}
-                                    >
-                                        <span
-                                            className={`size-1.5 rounded-full ${
+                                    {!isCoordinator && !isScheduleManager && (
+                                        <Link
+                                            href={kuisHref}
+                                            className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition ${
                                                 isKuisActive
-                                                    ? 'bg-[#1e40af]'
-                                                    : 'bg-slate-300'
+                                                    ? 'font-semibold text-[#1e40af] dark:text-blue-400'
+                                                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                                             }`}
-                                        />
-                                        <span>Kuis</span>
-                                    </Link>
+                                        >
+                                            <span
+                                                className={`size-1.5 rounded-full ${
+                                                    isKuisActive
+                                                        ? 'bg-[#1e40af]'
+                                                        : 'bg-slate-300'
+                                                }`}
+                                            />
+                                            <span>Kuis</span>
+                                        </Link>
+                                    )}
+                                    {isTeacher && !isScheduleManager && (
+                                        <Link
+                                            href={teacherAttendance.index()}
+                                            className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition ${
+                                                currentUrl.startsWith(
+                                                    '/teacher/attendance',
+                                                )
+                                                    ? 'font-semibold text-[#1e40af] dark:text-blue-400'
+                                                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                                            }`}
+                                        >
+                                            <span
+                                                className={`size-1.5 rounded-full ${
+                                                    currentUrl.startsWith(
+                                                        '/teacher/attendance',
+                                                    )
+                                                        ? 'bg-[#1e40af]'
+                                                        : 'bg-slate-300'
+                                                }`}
+                                            />
+                                            <span>Absensi Siswa</span>
+                                        </Link>
+                                    )}
                                 </div>
                             )}
                         </div>

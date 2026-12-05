@@ -22,6 +22,7 @@ use Illuminate\Support\Str;
  * @property string|null $day_of_week
  * @property string|null $start_time
  * @property string|null $end_time
+ * @property array<int, array{day_of_week: string, start_time: string, end_time: string}>|null $schedule_slots
  * @property string $code
  * @property string|null $description
  * @property Carbon|null $created_at
@@ -38,6 +39,7 @@ use Illuminate\Support\Str;
     'day_of_week',
     'start_time',
     'end_time',
+    'schedule_slots',
     'code',
     'description',
 ])]
@@ -50,6 +52,7 @@ class Classroom extends Model
     {
         return [
             'credits' => 'integer',
+            'schedule_slots' => 'array',
         ];
     }
 

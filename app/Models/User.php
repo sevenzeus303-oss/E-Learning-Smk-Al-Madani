@@ -22,6 +22,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $name
  * @property string $email
  * @property UserRole $role
+ * @property bool $is_attendance_coordinator
+ * @property bool $is_schedule_manager
  * @property string|null $identity_number
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -32,7 +34,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'role', 'identity_number', 'password'])]
+#[Fillable(['name', 'email', 'role', 'is_attendance_coordinator', 'is_schedule_manager', 'identity_number', 'email_verified_at', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
@@ -48,6 +50,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return [
             'role' => UserRole::class,
+            'is_attendance_coordinator' => 'boolean',
+            'is_schedule_manager' => 'boolean',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
@@ -62,6 +66,24 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function isStudent(): bool
     {
         return $this->role === UserRole::Student;
+    }
+
+    /**
+     * Attendance coordinators may record and recap attendance for every
+     * class group, not only the subjects they teach.
+     */
+    public function isAttendanceCoordinator(): bool
+    {
+        return $this->isTeacher() && $this->is_attendance_coordinator;
+    }
+
+    /**
+     * Schedule managers may create and maintain the weekly subject schedule
+     * for every class group on behalf of the subject teachers.
+     */
+    public function isScheduleManager(): bool
+    {
+        return $this->isTeacher() && $this->is_schedule_manager;
     }
 
     /**

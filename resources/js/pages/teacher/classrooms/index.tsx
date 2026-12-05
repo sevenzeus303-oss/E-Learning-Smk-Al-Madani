@@ -1,10 +1,11 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     BookOpen,
     Building2,
     Calendar,
     CalendarDays,
     CheckCircle2,
+    ClipboardCheck,
     Clock,
     FileQuestion,
     FileText,
@@ -13,6 +14,8 @@ import {
     LogIn,
     Monitor,
     Plus,
+    Pencil,
+    Trash2,
     Users,
     Zap,
 } from 'lucide-react';
@@ -41,12 +44,17 @@ import { Spinner } from '@/components/ui/spinner';
 import teacherAssignments from '@/routes/teacher/assignments';
 import teacherAttendance from '@/routes/teacher/attendance';
 import teacherClassrooms from '@/routes/teacher/classrooms';
+import teacherMaterials from '@/routes/teacher/materials';
 import teacherQuizzes from '@/routes/teacher/quizzes';
 import type { ClassroomSummary } from '@/types/elearning';
 
 type Props = {
     classrooms: ClassroomSummary[];
     todayDay: string;
+    canManageAllClasses: boolean;
+    isScheduleManager: boolean;
+    teachers: { id: number; name: string }[];
+    classGroups: { class_code: string; students_count: number }[];
 };
 
 const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -54,30 +62,192 @@ const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 export default function TeacherClassroomsIndex({
     classrooms,
     todayDay,
+    canManageAllClasses,
+    isScheduleManager,
+    teachers,
+    classGroups,
 }: Props) {
     const [open, setOpen] = useState(false);
+    const [editingId, setEditingId] = useState<number | null>(null);
+    const [selectedClassCode, setSelectedClassCode] = useState('all');
 
-    const { data, setData, post, processing, errors, reset } = useForm({
+    const { data, setData, post, patch, processing, errors, reset } = useForm({
+        teacher_id: teachers[0] ? String(teachers[0].id) : '',
         name: '',
         subject: '',
-        class_code: 'XI.TKJ.1',
+        class_code: '10-RPL',
         course_code: '101',
         credits: 3,
         room: 'EL1-P1',
         day_of_week: todayDay === 'Minggu' ? 'Senin' : todayDay,
         start_time: '08:00',
         end_time: '10:30',
+        schedule_slots: isScheduleManager
+            ? [
+                  {
+                      day_of_week: todayDay === 'Minggu' ? 'Senin' : todayDay,
+                      start_time: '08:00',
+                      end_time: '10:30',
+                  },
+              ]
+            : [],
         description: '',
     });
 
+    const updateScheduleSlot = (
+        index: number,
+        key: 'day_of_week' | 'start_time' | 'end_time',
+        value: string,
+    ) => {
+        setData(
+            'schedule_slots',
+            data.schedule_slots.map((slot, slotIndex) =>
+                slotIndex === index ? { ...slot, [key]: value } : slot,
+            ),
+        );
+    };
+
+    const addScheduleSlot = () => {
+        setData('schedule_slots', [
+            ...data.schedule_slots,
+            { day_of_week: 'Senin', start_time: '08:00', end_time: '10:30' },
+        ]);
+    };
+
+    const removeScheduleSlot = (index: number) => {
+        setData(
+            'schedule_slots',
+            data.schedule_slots.filter((_, slotIndex) => slotIndex !== index),
+        );
+    };
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        post(teacherClassrooms.store.url(), {
+
+        const options = {
             onSuccess: () => {
+                setEditingId(null);
                 reset('name', 'subject', 'description');
                 setOpen(false);
             },
+        };
+
+        if (editingId !== null) {
+            patch(teacherClassrooms.update.url(editingId), options);
+
+            return;
+        }
+
+        post(teacherClassrooms.store.url(), options);
+    };
+
+    const openEdit = (classroom: ClassroomSummary) => {
+        const slots =
+            classroom.schedule_slots && classroom.schedule_slots.length > 0
+                ? classroom.schedule_slots
+                : classroom.day_of_week
+                  ? [
+                        {
+                            day_of_week: classroom.day_of_week,
+                            start_time: classroom.start_time ?? '08:00',
+                            end_time: classroom.end_time ?? '10:30',
+                        },
+                    ]
+                  : [
+                        {
+                            day_of_week: 'Senin',
+                            start_time: '08:00',
+                            end_time: '10:30',
+                        },
+                    ];
+
+        setData({
+            teacher_id: String(
+                classroom.teacher_id ??
+                    classroom.teacher?.id ??
+                    teachers[0]?.id ??
+                    '',
+            ),
+            name: classroom.name,
+            subject: classroom.subject ?? '',
+            class_code: classroom.class_code ?? '',
+            course_code: classroom.course_code ?? '',
+            credits: classroom.credits ?? 3,
+            room: classroom.room ?? '',
+            day_of_week: slots[0].day_of_week,
+            start_time: slots[0].start_time,
+            end_time: slots[0].end_time,
+            schedule_slots: slots,
+            description: classroom.description ?? '',
         });
+        setEditingId(classroom.id);
+        setOpen(true);
+    };
+
+    const resetCreateForm = () => {
+        const day = todayDay === 'Minggu' ? 'Senin' : todayDay;
+
+        setData({
+            teacher_id: teachers[0] ? String(teachers[0].id) : '',
+            name: '',
+            subject: '',
+            class_code:
+                selectedClassCode !== 'all' ? selectedClassCode : '10-RPL',
+            course_code: '101',
+            credits: 3,
+            room: 'EL1-P1',
+            day_of_week: day,
+            start_time: '08:00',
+            end_time: '10:30',
+            schedule_slots: isScheduleManager
+                ? [
+                      {
+                          day_of_week: day,
+                          start_time: '08:00',
+                          end_time: '10:30',
+                      },
+                  ]
+                : [],
+            description: '',
+        });
+    };
+
+    const handleDelete = (classroom: ClassroomSummary) => {
+        if (
+            !window.confirm(
+                `Hapus jadwal ${classroom.name} untuk kelas ${classroom.class_code ?? '-'}?`,
+            )
+        ) {
+            return;
+        }
+
+        router.delete(teacherClassrooms.destroy.url(classroom.id), {
+            preserveScroll: true,
+        });
+    };
+
+    const handleDeleteAll = () => {
+        const scope =
+            selectedClassCode === 'all'
+                ? 'SEMUA kelas'
+                : `kelas ${selectedClassCode}`;
+        const confirmed = window.confirm(
+            `Hapus SEMUA jadwal mapel untuk ${scope}? Tindakan ini tidak dapat dibatalkan.`,
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        router.delete(
+            teacherClassrooms.destroyAll.url({
+                query:
+                    selectedClassCode === 'all'
+                        ? {}
+                        : { class_code: selectedClassCode },
+            }),
+            { preserveScroll: true },
+        );
     };
 
     const todayDateLabel = new Intl.DateTimeFormat('id-ID', {
@@ -87,12 +257,39 @@ export default function TeacherClassroomsIndex({
         year: 'numeric',
     }).format(new Date());
 
-    const todayClassrooms = classrooms.filter(
-        (c) => (c.day_of_week ?? '').toLowerCase() === todayDay.toLowerCase(),
+    const slotsFor = (classroom: ClassroomSummary) =>
+        classroom.schedule_slots && classroom.schedule_slots.length > 0
+            ? classroom.schedule_slots
+            : classroom.day_of_week
+              ? [
+                    {
+                        day_of_week: classroom.day_of_week,
+                        start_time: classroom.start_time ?? '08:00',
+                        end_time: classroom.end_time ?? '10:30',
+                    },
+                ]
+              : [];
+
+    const todayClassrooms = classrooms.filter((c) =>
+        slotsFor(c).some(
+            (slot) => slot.day_of_week.toLowerCase() === todayDay.toLowerCase(),
+        ),
     );
     const otherClassrooms = classrooms.filter(
-        (c) => (c.day_of_week ?? '').toLowerCase() !== todayDay.toLowerCase(),
+        (c) =>
+            !slotsFor(c).some(
+                (slot) =>
+                    slot.day_of_week.toLowerCase() === todayDay.toLowerCase(),
+            ),
     );
+    const selectedClassrooms =
+        selectedClassCode === 'all'
+            ? classrooms
+            : classrooms.filter(
+                  (c) => (c.class_code ?? '') === selectedClassCode,
+              );
+    const classCount = (classCode: string) =>
+        classrooms.filter((c) => (c.class_code ?? '') === classCode).length;
 
     return (
         <>
@@ -104,12 +301,15 @@ export default function TeacherClassroomsIndex({
                         <div className="flex items-center gap-2.5">
                             <CalendarDays className="size-6 text-emerald-600" />
                             <h1 className="text-xl font-extrabold tracking-tight text-slate-800 sm:text-2xl dark:text-white">
-                                Jadwal Mata Pelajaran Guru
+                                {isScheduleManager
+                                    ? 'Kelola Jadwal Mata Pelajaran'
+                                    : 'Jadwal Mata Pelajaran Guru'}
                             </h1>
                         </div>
                         <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-                            Kelola jadwal kelas, buka presensi siswa, buat form
-                            tugas, dan susun kuis mata pelajaran.
+                            {isScheduleManager
+                                ? 'Buat dan atur jadwal mata pelajaran untuk seluruh kelas serta tentukan guru pengampunya.'
+                                : 'Kelola jadwal kelas, bagikan materi, buka presensi siswa, buat form tugas, dan susun kuis mata pelajaran.'}
                         </p>
                     </div>
 
@@ -119,278 +319,675 @@ export default function TeacherClassroomsIndex({
                             {todayDateLabel}
                         </span>
 
-                        <Dialog open={open} onOpenChange={setOpen}>
-                            <DialogTrigger asChild>
-                                <Button
-                                    size="sm"
-                                    className="bg-[#1e40af] text-white hover:bg-[#1e3a8a]"
-                                >
-                                    <Plus className="mr-1.5 size-4" />
-                                    Buat Jadwal Kelas
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent className="max-w-lg">
-                                <form onSubmit={handleSubmit}>
-                                    <DialogHeader>
-                                        <DialogTitle>
-                                            Buat Jadwal Kelas Baru
-                                        </DialogTitle>
-                                        <DialogDescription>
-                                            Isi detail jadwal kelas yang akan
-                                            dibuat. Jadwal akan otomatis
-                                            tersedia untuk siswa yang terdaftar.
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    <div className="grid gap-3.5 py-4">
-                                        <div className="grid gap-1.5">
-                                            <Label htmlFor="name">
-                                                Nama Mata Pelajaran
-                                            </Label>
-                                            <Input
-                                                id="name"
-                                                required
-                                                value={data.name}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'name',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                placeholder="Contoh: PEMROGRAMAN WEB"
-                                            />
-                                            <InputError message={errors.name} />
-                                        </div>
+                        {canManageAllClasses && (
+                            <Button
+                                asChild
+                                size="sm"
+                                className="bg-[#168a53] text-white hover:bg-[#137546]"
+                            >
+                                <Link href={teacherAttendance.index()}>
+                                    <ClipboardCheck className="mr-1.5 size-4" />
+                                    Absensi Semua Kelas
+                                </Link>
+                            </Button>
+                        )}
 
-                                        <div className="grid grid-cols-3 gap-3">
+                        {!canManageAllClasses && (
+                            <Dialog open={open} onOpenChange={setOpen}>
+                                <DialogTrigger asChild>
+                                    <Button
+                                        size="sm"
+                                        className="bg-[#1e40af] text-white hover:bg-[#1e3a8a]"
+                                        onClick={() => {
+                                            setEditingId(null);
+                                            resetCreateForm();
+                                        }}
+                                    >
+                                        <Plus className="mr-1.5 size-4" />
+                                        Buat Jadwal Kelas
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent className="max-w-lg">
+                                    <form onSubmit={handleSubmit}>
+                                        <DialogHeader>
+                                            <DialogTitle>
+                                                {editingId
+                                                    ? 'Edit Jadwal Kelas'
+                                                    : 'Buat Jadwal Kelas Baru'}
+                                            </DialogTitle>
+                                            <DialogDescription>
+                                                {editingId
+                                                    ? 'Perbarui guru pengampu, kelas, atau jam pertemuan jadwal ini.'
+                                                    : isScheduleManager
+                                                      ? 'Pilih guru pengampu lalu isi detail jadwal. Jadwal akan tampil untuk guru dan siswa terkait.'
+                                                      : 'Isi detail jadwal kelas yang akan dibuat. Jadwal akan otomatis tersedia untuk siswa yang terdaftar.'}
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <div className="grid gap-3.5 py-4">
+                                            {isScheduleManager && (
+                                                <div className="grid gap-1.5">
+                                                    <Label htmlFor="teacher_id">
+                                                        Guru Pengampu
+                                                    </Label>
+                                                    <Select
+                                                        value={data.teacher_id}
+                                                        onValueChange={(
+                                                            value,
+                                                        ) =>
+                                                            setData(
+                                                                'teacher_id',
+                                                                value,
+                                                            )
+                                                        }
+                                                    >
+                                                        <SelectTrigger id="teacher_id">
+                                                            <SelectValue placeholder="Pilih guru" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {teachers.map(
+                                                                (teacher) => (
+                                                                    <SelectItem
+                                                                        key={
+                                                                            teacher.id
+                                                                        }
+                                                                        value={String(
+                                                                            teacher.id,
+                                                                        )}
+                                                                    >
+                                                                        {
+                                                                            teacher.name
+                                                                        }
+                                                                    </SelectItem>
+                                                                ),
+                                                            )}
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <InputError
+                                                        message={
+                                                            errors.teacher_id
+                                                        }
+                                                    />
+                                                </div>
+                                            )}
                                             <div className="grid gap-1.5">
-                                                <Label htmlFor="class_code">
-                                                    Kelas
+                                                <Label htmlFor="name">
+                                                    Nama Mata Pelajaran
                                                 </Label>
                                                 <Input
-                                                    id="class_code"
-                                                    value={data.class_code}
+                                                    id="name"
+                                                    required
+                                                    value={data.name}
                                                     onChange={(e) =>
                                                         setData(
-                                                            'class_code',
+                                                            'name',
                                                             e.target.value,
                                                         )
                                                     }
+                                                    placeholder="Contoh: PEMROGRAMAN WEB"
+                                                />
+                                                <InputError
+                                                    message={errors.name}
                                                 />
                                             </div>
-                                            <div className="grid gap-1.5">
-                                                <Label htmlFor="course_code">
-                                                    Kode Mapel
-                                                </Label>
-                                                <Input
-                                                    id="course_code"
-                                                    value={data.course_code}
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'course_code',
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                />
-                                            </div>
-                                            <div className="grid gap-1.5">
-                                                <Label htmlFor="credits">
-                                                    Jam (JP)
-                                                </Label>
-                                                <Input
-                                                    id="credits"
-                                                    type="number"
-                                                    min={1}
-                                                    max={12}
-                                                    value={data.credits}
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'credits',
-                                                            Number(
+
+                                            <div className="grid grid-cols-3 gap-3">
+                                                <div className="grid gap-1.5">
+                                                    <Label htmlFor="class_code">
+                                                        Kelas
+                                                    </Label>
+                                                    <Input
+                                                        id="class_code"
+                                                        value={data.class_code}
+                                                        onChange={(e) =>
+                                                            setData(
+                                                                'class_code',
                                                                 e.target.value,
-                                                            ),
-                                                        )
-                                                    }
-                                                />
+                                                            )
+                                                        }
+                                                    />
+                                                </div>
+                                                <div className="grid gap-1.5">
+                                                    <Label htmlFor="course_code">
+                                                        Kode Mapel
+                                                    </Label>
+                                                    <Input
+                                                        id="course_code"
+                                                        value={data.course_code}
+                                                        onChange={(e) =>
+                                                            setData(
+                                                                'course_code',
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                    />
+                                                </div>
+                                                <div className="grid gap-1.5">
+                                                    <Label htmlFor="credits">
+                                                        Jam (JP)
+                                                    </Label>
+                                                    <Input
+                                                        id="credits"
+                                                        type="number"
+                                                        min={1}
+                                                        max={12}
+                                                        value={data.credits}
+                                                        onChange={(e) =>
+                                                            setData(
+                                                                'credits',
+                                                                Number(
+                                                                    e.target
+                                                                        .value,
+                                                                ),
+                                                            )
+                                                        }
+                                                    />
+                                                </div>
                                             </div>
-                                        </div>
 
-                                        <div className="grid grid-cols-3 gap-3">
-                                            <div className="grid gap-1.5">
-                                                <Label>Hari</Label>
-                                                <Select
-                                                    value={data.day_of_week}
-                                                    onValueChange={(v) =>
-                                                        setData(
-                                                            'day_of_week',
-                                                            v,
-                                                        )
-                                                    }
-                                                >
-                                                    <SelectTrigger>
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {DAYS.map((d) => (
-                                                            <SelectItem
-                                                                key={d}
-                                                                value={d}
+                                            <p className="text-[11px] text-muted-foreground">
+                                                Ruang otomatis mengikuti kelas:{' '}
+                                                <strong>
+                                                    R. {data.class_code || '-'}
+                                                </strong>
+                                            </p>
+
+                                            {isScheduleManager ? (
+                                                <div className="grid gap-3">
+                                                    <div className="flex items-center justify-between gap-3">
+                                                        <div>
+                                                            <Label>
+                                                                Jadwal Pertemuan
+                                                            </Label>
+                                                            <p className="text-[11px] text-muted-foreground">
+                                                                Tambahkan
+                                                                beberapa hari
+                                                                atau jam dalam
+                                                                satu mapel.
+                                                            </p>
+                                                        </div>
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={
+                                                                addScheduleSlot
+                                                            }
+                                                        >
+                                                            <Plus className="mr-1 size-3.5" />
+                                                            Tambah Jam
+                                                        </Button>
+                                                    </div>
+
+                                                    {data.schedule_slots.map(
+                                                        (slot, index) => (
+                                                            <div
+                                                                key={index}
+                                                                className="grid grid-cols-[1.2fr_1fr_1fr_auto] items-end gap-2 rounded-xl border p-2.5"
                                                             >
-                                                                {d}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-                                            <div className="grid gap-1.5">
-                                                <Label htmlFor="start_time">
-                                                    Jam Mulai
-                                                </Label>
-                                                <Input
-                                                    id="start_time"
-                                                    type="time"
-                                                    value={data.start_time}
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'start_time',
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                />
-                                            </div>
-                                            <div className="grid gap-1.5">
-                                                <Label htmlFor="end_time">
-                                                    Jam Selesai
-                                                </Label>
-                                                <Input
-                                                    id="end_time"
-                                                    type="time"
-                                                    value={data.end_time}
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'end_time',
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                />
-                                            </div>
+                                                                <div className="grid gap-1">
+                                                                    <Label className="text-[11px]">
+                                                                        Hari
+                                                                    </Label>
+                                                                    <Select
+                                                                        value={
+                                                                            slot.day_of_week
+                                                                        }
+                                                                        onValueChange={(
+                                                                            value,
+                                                                        ) =>
+                                                                            updateScheduleSlot(
+                                                                                index,
+                                                                                'day_of_week',
+                                                                                value,
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        <SelectTrigger>
+                                                                            <SelectValue />
+                                                                        </SelectTrigger>
+                                                                        <SelectContent>
+                                                                            {DAYS.map(
+                                                                                (
+                                                                                    day,
+                                                                                ) => (
+                                                                                    <SelectItem
+                                                                                        key={
+                                                                                            day
+                                                                                        }
+                                                                                        value={
+                                                                                            day
+                                                                                        }
+                                                                                    >
+                                                                                        {
+                                                                                            day
+                                                                                        }
+                                                                                    </SelectItem>
+                                                                                ),
+                                                                            )}
+                                                                        </SelectContent>
+                                                                    </Select>
+                                                                </div>
+                                                                <div className="grid gap-1">
+                                                                    <Label className="text-[11px]">
+                                                                        Jam
+                                                                        Mulai
+                                                                    </Label>
+                                                                    <Input
+                                                                        type="time"
+                                                                        value={
+                                                                            slot.start_time
+                                                                        }
+                                                                        onChange={(
+                                                                            e,
+                                                                        ) =>
+                                                                            updateScheduleSlot(
+                                                                                index,
+                                                                                'start_time',
+                                                                                e
+                                                                                    .target
+                                                                                    .value,
+                                                                            )
+                                                                        }
+                                                                    />
+                                                                </div>
+                                                                <div className="grid gap-1">
+                                                                    <Label className="text-[11px]">
+                                                                        Jam
+                                                                        Selesai
+                                                                    </Label>
+                                                                    <Input
+                                                                        type="time"
+                                                                        value={
+                                                                            slot.end_time
+                                                                        }
+                                                                        onChange={(
+                                                                            e,
+                                                                        ) =>
+                                                                            updateScheduleSlot(
+                                                                                index,
+                                                                                'end_time',
+                                                                                e
+                                                                                    .target
+                                                                                    .value,
+                                                                            )
+                                                                        }
+                                                                    />
+                                                                </div>
+                                                                <Button
+                                                                    type="button"
+                                                                    size="icon"
+                                                                    variant="ghost"
+                                                                    className="text-rose-600"
+                                                                    disabled={
+                                                                        data
+                                                                            .schedule_slots
+                                                                            .length ===
+                                                                        1
+                                                                    }
+                                                                    onClick={() =>
+                                                                        removeScheduleSlot(
+                                                                            index,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <Trash2 className="size-4" />
+                                                                </Button>
+                                                            </div>
+                                                        ),
+                                                    )}
+                                                    <InputError
+                                                        message={
+                                                            errors.schedule_slots
+                                                        }
+                                                    />
+                                                </div>
+                                            ) : (
+                                                <div className="grid grid-cols-3 gap-3">
+                                                    <div className="grid gap-1.5">
+                                                        <Label>Hari</Label>
+                                                        <Select
+                                                            value={
+                                                                data.day_of_week
+                                                            }
+                                                            onValueChange={(
+                                                                v,
+                                                            ) =>
+                                                                setData(
+                                                                    'day_of_week',
+                                                                    v,
+                                                                )
+                                                            }
+                                                        >
+                                                            <SelectTrigger>
+                                                                <SelectValue />
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                {DAYS.map(
+                                                                    (d) => (
+                                                                        <SelectItem
+                                                                            key={
+                                                                                d
+                                                                            }
+                                                                            value={
+                                                                                d
+                                                                            }
+                                                                        >
+                                                                            {d}
+                                                                        </SelectItem>
+                                                                    ),
+                                                                )}
+                                                            </SelectContent>
+                                                        </Select>
+                                                    </div>
+                                                    <div className="grid gap-1.5">
+                                                        <Label htmlFor="start_time">
+                                                            Jam Mulai
+                                                        </Label>
+                                                        <Input
+                                                            id="start_time"
+                                                            type="time"
+                                                            value={
+                                                                data.start_time
+                                                            }
+                                                            onChange={(e) =>
+                                                                setData(
+                                                                    'start_time',
+                                                                    e.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                        />
+                                                    </div>
+                                                    <div className="grid gap-1.5">
+                                                        <Label htmlFor="end_time">
+                                                            Jam Selesai
+                                                        </Label>
+                                                        <Input
+                                                            id="end_time"
+                                                            type="time"
+                                                            value={
+                                                                data.end_time
+                                                            }
+                                                            onChange={(e) =>
+                                                                setData(
+                                                                    'end_time',
+                                                                    e.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                        />
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
-
-                                        <div className="grid grid-cols-2 gap-3">
-                                            <div className="grid gap-1.5">
-                                                <Label htmlFor="room">
-                                                    Ruang
-                                                </Label>
-                                                <Input
-                                                    id="room"
-                                                    value={data.room}
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'room',
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                />
-                                            </div>
-                                            <div className="grid gap-1.5">
-                                                <Label htmlFor="subject">
-                                                    Kelompok Mapel
-                                                </Label>
-                                                <Input
-                                                    id="subject"
-                                                    value={data.subject}
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'subject',
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                    placeholder="Produktif / Umum"
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <DialogFooter>
-                                        <Button
-                                            type="submit"
-                                            disabled={processing}
-                                        >
-                                            {processing && <Spinner />}
-                                            Simpan Jadwal Kelas
-                                        </Button>
-                                    </DialogFooter>
-                                </form>
-                            </DialogContent>
-                        </Dialog>
+                                        <DialogFooter>
+                                            <Button
+                                                type="submit"
+                                                disabled={processing}
+                                            >
+                                                {processing && <Spinner />}
+                                                {editingId
+                                                    ? 'Simpan Perubahan'
+                                                    : 'Simpan Jadwal Kelas'}
+                                            </Button>
+                                        </DialogFooter>
+                                    </form>
+                                </DialogContent>
+                            </Dialog>
+                        )}
                     </div>
                 </div>
 
-                {/* Section 1: Jadwal Hari Ini */}
-                <section className="space-y-4">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                            <Zap className="size-4 text-emerald-600" />
-                            <h2 className="text-base font-bold text-slate-800 dark:text-white">
-                                Jadwal Mata Pelajaran Hari Ini ({todayDay})
-                            </h2>
-                        </div>
-                        <span className="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white">
-                            {todayClassrooms.length} Mata Pelajaran
-                        </span>
-                    </div>
-
-                    {todayClassrooms.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
-                            Tidak ada jadwal mengajar pada hari {todayDay}.
-                        </div>
-                    ) : (
-                        <div className="grid gap-6 lg:grid-cols-2">
-                            {todayClassrooms.map((classroom) => (
-                                <TeacherScheduleCard
-                                    key={classroom.id}
-                                    classroom={classroom}
-                                    isToday
-                                />
-                            ))}
-                        </div>
-                    )}
-                </section>
-
-                {/* Section 2: Jadwal Hari Lainnya */}
-                <section className="space-y-4 border-t border-slate-200 pt-6 dark:border-slate-800">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <Calendar className="size-4 text-rose-600" />
-                                <h2 className="text-base font-bold text-rose-800 dark:text-rose-300">
-                                    Jadwal Mata Pelajaran Hari Lainnya
-                                </h2>
+                {canManageAllClasses && (
+                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 dark:border-emerald-900 dark:bg-emerald-950/40">
+                        <div className="flex items-start gap-3">
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
+                                <ClipboardCheck className="size-5" />
+                            </span>
+                            <div>
+                                <div className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
+                                    Akun Koordinator Absensi
+                                </div>
+                                <p className="mt-0.5 text-xs text-emerald-800/80 dark:text-emerald-300/80">
+                                    Akun ini tidak memiliki jadwal mapel. Anda
+                                    dapat mengabsen dan merekap semua kelas 10
+                                    sampai 12 dari halaman Absensi Siswa.
+                                </p>
                             </div>
-                            <p className="text-xs text-slate-400">
-                                Daftar kelas ajar rutin mingguan selain hari
-                                ini.
-                            </p>
                         </div>
-                        <span className="rounded-full bg-rose-600 px-3 py-1 text-[11px] font-bold text-white">
-                            {otherClassrooms.length} Mata Pelajaran
-                        </span>
+                        <Button
+                            asChild
+                            size="sm"
+                            className="bg-[#168a53] text-white hover:bg-[#137546]"
+                        >
+                            <Link href={teacherAttendance.index()}>
+                                Buka Absensi Semua Kelas
+                            </Link>
+                        </Button>
                     </div>
+                )}
 
-                    {otherClassrooms.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
-                            Belum ada kelas di hari lainnya.
-                        </div>
-                    ) : (
-                        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                            {otherClassrooms.map((classroom) => (
-                                <TeacherScheduleCard
-                                    key={classroom.id}
-                                    classroom={classroom}
-                                    isToday={false}
-                                />
-                            ))}
-                        </div>
-                    )}
-                </section>
+                {/* Schedule manager: grouped by class */}
+                {isScheduleManager && (
+                    <>
+                        <section className="space-y-4">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedClassCode('all')}
+                                    className={`rounded-full border px-4 py-1.5 text-xs font-bold transition ${
+                                        selectedClassCode === 'all'
+                                            ? 'border-[#1e40af] bg-[#1e40af] text-white'
+                                            : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                                    }`}
+                                >
+                                    Semua Kelas
+                                </button>
+                                {classGroups.map((group) => (
+                                    <button
+                                        key={group.class_code}
+                                        type="button"
+                                        onClick={() =>
+                                            setSelectedClassCode(
+                                                group.class_code,
+                                            )
+                                        }
+                                        className={`rounded-full border px-4 py-1.5 text-xs font-bold transition ${
+                                            selectedClassCode ===
+                                            group.class_code
+                                                ? 'border-[#1e40af] bg-[#1e40af] text-white'
+                                                : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                                        }`}
+                                    >
+                                        {group.class_code}
+                                        <span
+                                            className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] ${
+                                                selectedClassCode ===
+                                                group.class_code
+                                                    ? 'bg-white/20'
+                                                    : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                                            }`}
+                                        >
+                                            {classCount(group.class_code)}
+                                        </span>
+                                    </button>
+                                ))}
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="ml-auto border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400"
+                                    onClick={handleDeleteAll}
+                                >
+                                    <Trash2 className="mr-1.5 size-3.5" />
+                                    Hapus Semua Mapel
+                                </Button>
+                            </div>
+                        </section>
+
+                        {selectedClassCode === 'all' ? (
+                            <div className="space-y-8">
+                                {classGroups.map((group) => {
+                                    const items = classrooms.filter(
+                                        (c) =>
+                                            (c.class_code ?? '') ===
+                                            group.class_code,
+                                    );
+
+                                    return (
+                                        <section
+                                            key={group.class_code}
+                                            className="space-y-4"
+                                        >
+                                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 dark:border-slate-800">
+                                                <h2 className="text-base font-bold text-slate-800 dark:text-white">
+                                                    Kelas {group.class_code}
+                                                </h2>
+                                                <span className="rounded-full bg-blue-600 px-3 py-1 text-[11px] font-bold text-white">
+                                                    {items.length} Mata
+                                                    Pelajaran
+                                                </span>
+                                            </div>
+                                            {items.length === 0 ? (
+                                                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
+                                                    Belum ada jadwal untuk kelas
+                                                    ini.
+                                                </div>
+                                            ) : (
+                                                <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                                                    {items.map((classroom) => (
+                                                        <TeacherScheduleCard
+                                                            key={classroom.id}
+                                                            classroom={
+                                                                classroom
+                                                            }
+                                                            isToday={false}
+                                                            isScheduleManager
+                                                            onEdit={openEdit}
+                                                            onDelete={
+                                                                handleDelete
+                                                            }
+                                                        />
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </section>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <section className="space-y-4">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 dark:border-slate-800">
+                                    <h2 className="text-base font-bold text-slate-800 dark:text-white">
+                                        Kelas {selectedClassCode}
+                                    </h2>
+                                    <span className="rounded-full bg-blue-600 px-3 py-1 text-[11px] font-bold text-white">
+                                        {selectedClassrooms.length} Mata
+                                        Pelajaran
+                                    </span>
+                                </div>
+                                {selectedClassrooms.length === 0 ? (
+                                    <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
+                                        Belum ada jadwal untuk kelas ini.
+                                    </div>
+                                ) : (
+                                    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                                        {selectedClassrooms.map((classroom) => (
+                                            <TeacherScheduleCard
+                                                key={classroom.id}
+                                                classroom={classroom}
+                                                isToday={false}
+                                                isScheduleManager
+                                                onEdit={openEdit}
+                                                onDelete={handleDelete}
+                                            />
+                                        ))}
+                                    </div>
+                                )}
+                            </section>
+                        )}
+                    </>
+                )}
+
+                {!isScheduleManager && (
+                    <>
+                        {/* Section 1: Jadwal Hari Ini */}
+                        <section className="space-y-4">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <Zap className="size-4 text-emerald-600" />
+                                    <h2 className="text-base font-bold text-slate-800 dark:text-white">
+                                        Jadwal Mata Pelajaran Hari Ini (
+                                        {todayDay})
+                                    </h2>
+                                </div>
+                                <span className="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white">
+                                    {todayClassrooms.length} Mata Pelajaran
+                                </span>
+                            </div>
+
+                            {todayClassrooms.length === 0 ? (
+                                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
+                                    Tidak ada jadwal mengajar pada hari{' '}
+                                    {todayDay}.
+                                </div>
+                            ) : (
+                                <div className="grid gap-6 lg:grid-cols-2">
+                                    {todayClassrooms.map((classroom) => (
+                                        <TeacherScheduleCard
+                                            key={classroom.id}
+                                            classroom={classroom}
+                                            isToday
+                                            isScheduleManager={
+                                                isScheduleManager
+                                            }
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+
+                        {/* Section 2: Jadwal Hari Lainnya */}
+                        <section className="space-y-4 border-t border-slate-200 pt-6 dark:border-slate-800">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <Calendar className="size-4 text-rose-600" />
+                                        <h2 className="text-base font-bold text-rose-800 dark:text-rose-300">
+                                            Jadwal Mata Pelajaran Hari Lainnya
+                                        </h2>
+                                    </div>
+                                    <p className="text-xs text-slate-400">
+                                        Daftar kelas ajar rutin mingguan selain
+                                        hari ini.
+                                    </p>
+                                </div>
+                                <span className="rounded-full bg-rose-600 px-3 py-1 text-[11px] font-bold text-white">
+                                    {otherClassrooms.length} Mata Pelajaran
+                                </span>
+                            </div>
+
+                            {otherClassrooms.length === 0 ? (
+                                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
+                                    Belum ada kelas di hari lainnya.
+                                </div>
+                            ) : (
+                                <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                                    {otherClassrooms.map((classroom) => (
+                                        <TeacherScheduleCard
+                                            key={classroom.id}
+                                            classroom={classroom}
+                                            isToday={false}
+                                            isScheduleManager={
+                                                isScheduleManager
+                                            }
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+                    </>
+                )}
             </div>
         </>
     );
@@ -399,11 +996,46 @@ export default function TeacherClassroomsIndex({
 function TeacherScheduleCard({
     classroom,
     isToday,
+    isScheduleManager,
+    onEdit,
+    onDelete,
 }: {
     classroom: ClassroomSummary;
     isToday: boolean;
+    isScheduleManager: boolean;
+    onEdit?: (classroom: ClassroomSummary) => void;
+    onDelete?: (classroom: ClassroomSummary) => void;
 }) {
-    const timeRange = `${classroom.start_time ?? '08:00'}-${classroom.end_time ?? '10:30'}`;
+    const slots =
+        classroom.schedule_slots && classroom.schedule_slots.length > 0
+            ? classroom.schedule_slots
+            : classroom.day_of_week
+              ? [
+                    {
+                        day_of_week: classroom.day_of_week,
+                        start_time: classroom.start_time ?? '08:00',
+                        end_time: classroom.end_time ?? '10:30',
+                    },
+                ]
+              : [];
+
+    const rangesByDay = slots.reduce<Record<string, string[]>>(
+        (accumulator, slot) => {
+            const range = `${slot.start_time}-${slot.end_time}`;
+            accumulator[slot.day_of_week] = [
+                ...(accumulator[slot.day_of_week] ?? []),
+                range,
+            ];
+
+            return accumulator;
+        },
+        {},
+    );
+
+    const uniqueDays = Object.keys(rangesByDay);
+    const scheduleText = uniqueDays
+        .map((day) => `${day}, ${rangesByDay[day].join(' · ')}`)
+        .join(', ');
 
     return (
         <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
@@ -426,7 +1058,9 @@ function TeacherScheduleCard({
                     ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#1e40af]">
                             <Calendar className="size-3" />
-                            {classroom.day_of_week ?? 'Terjadwal'}
+                            {uniqueDays.length > 1
+                                ? `${uniqueDays.length} Hari`
+                                : (uniqueDays[0] ?? 'Terjadwal')}
                         </span>
                     )}
                 </div>
@@ -438,6 +1072,12 @@ function TeacherScheduleCard({
                     <GraduationCap className="size-3.5" />
                     <span>Kelas: {classroom.class_code ?? 'XI.TKJ.1'}</span>
                 </div>
+                {isScheduleManager && classroom.teacher && (
+                    <div className="mt-1 flex items-center gap-1.5 text-xs text-white/90">
+                        <Users className="size-3.5" />
+                        <span>Guru: {classroom.teacher.name}</span>
+                    </div>
+                )}
             </div>
 
             <div className="divide-y divide-slate-100 px-5 py-2 text-xs dark:divide-slate-800">
@@ -446,10 +1086,8 @@ function TeacherScheduleCard({
                         <Clock className="size-3.5 text-slate-400" />
                         {isToday ? 'Waktu:' : 'Hari & Jam:'}
                     </span>
-                    <span className="font-bold text-emerald-600">
-                        {isToday
-                            ? timeRange
-                            : `${classroom.day_of_week ?? '-'}, ${timeRange}`}
+                    <span className="text-right font-bold text-emerald-600">
+                        {scheduleText || '-'}
                     </span>
                 </div>
 
@@ -504,43 +1142,75 @@ function TeacherScheduleCard({
                 </div>
             </div>
 
-            <div className="mt-auto space-y-2.5 px-5 pt-2 pb-5">
-                <Link
-                    href={teacherClassrooms.show(classroom.id)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#168a53] py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#137546]"
-                >
-                    <LogIn className="size-4" />
-                    Masuk Kelas & Kelola Absen
-                </Link>
+            {!isScheduleManager && (
+                <div className="mt-auto space-y-2.5 px-5 pt-2 pb-5">
+                    <Link
+                        href={teacherClassrooms.show(classroom.id)}
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#168a53] py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#137546]"
+                    >
+                        <LogIn className="size-4" />
+                        Masuk Kelas & Kelola Absen
+                    </Link>
 
-                <div className="grid grid-cols-3 gap-2">
-                    <Link
-                        href={teacherAttendance.index()}
-                        className="flex items-center justify-center gap-1 rounded-lg border border-blue-200 py-1.5 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/50"
-                    >
-                        <Clock className="size-3.5" />
-                        Presensi
-                    </Link>
-                    <Link
-                        href={teacherQuizzes.create.url({
-                            query: { classroom_id: classroom.id },
-                        })}
-                        className="flex items-center justify-center gap-1 rounded-lg border border-emerald-200 py-1.5 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-900 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
-                    >
-                        <FileQuestion className="size-3.5" />
-                        Buat Kuis
-                    </Link>
-                    <Link
-                        href={teacherAssignments.create.url({
-                            query: { classroom_id: classroom.id },
-                        })}
-                        className="flex items-center justify-center gap-1 rounded-lg border border-amber-300 py-1.5 text-[11px] font-semibold text-amber-700 transition hover:bg-amber-50 dark:border-amber-900 dark:text-amber-300 dark:hover:bg-amber-950/50"
-                    >
-                        <FileText className="size-3.5" />
-                        Buat Tugas
-                    </Link>
+                    <div className="grid grid-cols-3 gap-2">
+                        <Link
+                            href={teacherMaterials.index.url({
+                                query: { classroom_id: classroom.id },
+                            })}
+                            className="flex items-center justify-center gap-1 rounded-lg border border-blue-200 py-1.5 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/50"
+                        >
+                            <BookOpen className="size-3.5" />
+                            Materi
+                        </Link>
+                        <Link
+                            href={teacherQuizzes.create.url({
+                                query: { classroom_id: classroom.id },
+                            })}
+                            className="flex items-center justify-center gap-1 rounded-lg border border-emerald-200 py-1.5 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-900 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
+                        >
+                            <FileQuestion className="size-3.5" />
+                            Buat Kuis
+                        </Link>
+                        <Link
+                            href={teacherAssignments.create.url({
+                                query: { classroom_id: classroom.id },
+                            })}
+                            className="flex items-center justify-center gap-1 rounded-lg border border-amber-300 py-1.5 text-[11px] font-semibold text-amber-700 transition hover:bg-amber-50 dark:border-amber-900 dark:text-amber-300 dark:hover:bg-amber-950/50"
+                        >
+                            <FileText className="size-3.5" />
+                            Buat Tugas
+                        </Link>
+                    </div>
                 </div>
-            </div>
+            )}
+
+            {isScheduleManager && (onEdit || onDelete) && (
+                <div className="mt-auto grid grid-cols-2 gap-2 px-5 pt-2 pb-5">
+                    {onEdit && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onEdit(classroom)}
+                        >
+                            <Pencil className="mr-1.5 size-3.5" />
+                            Edit
+                        </Button>
+                    )}
+                    {onDelete && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400"
+                            onClick={() => onDelete(classroom)}
+                        >
+                            <Trash2 className="mr-1.5 size-3.5" />
+                            Hapus
+                        </Button>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

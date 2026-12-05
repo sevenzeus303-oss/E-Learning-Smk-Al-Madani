@@ -6,6 +6,8 @@ export type User = {
     email: string;
     role: UserRole;
     identity_number?: string | null;
+    is_attendance_coordinator?: boolean;
+    is_schedule_manager?: boolean;
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;

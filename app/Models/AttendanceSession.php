@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property int $classroom_id
+ * @property string|null $class_code
  * @property int $teacher_id
  * @property string $title
  * @property Carbon $session_date
@@ -21,7 +22,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['classroom_id', 'teacher_id', 'title', 'session_date', 'opens_at', 'closes_at', 'is_open', 'notes'])]
+#[Fillable(['classroom_id', 'class_code', 'teacher_id', 'title', 'session_date', 'opens_at', 'closes_at', 'is_open', 'notes'])]
 class AttendanceSession extends Model
 {
     /**
