@@ -15,6 +15,14 @@ class SchoolDataSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->isProduction() && ! config('school.seed_school_data')) {
+            $this->command?->warn(
+                'SchoolDataSeeder dilewati di production. Set SEED_SCHOOL_DATA=true jika memang ingin mengisi data sekolah.',
+            );
+
+            return;
+        }
+
         // Remove the placeholder classrooms and accounts from the original demo seeder.
         Classroom::query()
             ->whereIn('code', ['TKJ11A', 'BIN11A', 'MTK11A', 'JAR11A', 'PKN11A'])

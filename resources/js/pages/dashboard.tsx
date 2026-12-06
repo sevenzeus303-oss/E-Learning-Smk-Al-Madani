@@ -12,6 +12,7 @@ import {
     IdCard,
     Mail,
     SquarePen,
+    UserCog,
 } from 'lucide-react';
 import { useInitials } from '@/hooks/use-initials';
 import { dashboard } from '@/routes';
@@ -19,6 +20,7 @@ import profil from '@/routes/profil';
 import studentAssignments from '@/routes/student/assignments';
 import studentClassrooms from '@/routes/student/classrooms';
 import studentQuizzes from '@/routes/student/quizzes';
+import teacherAccounts from '@/routes/teacher/accounts';
 import teacherAssignments from '@/routes/teacher/assignments';
 import teacherAttendance from '@/routes/teacher/attendance';
 import teacherClassrooms from '@/routes/teacher/classrooms';
@@ -181,6 +183,28 @@ export default function Dashboard(props: Props) {
                                         <ChevronRight className="size-4 text-slate-400" />
                                     </Link>
 
+                                    {isScheduleManager && (
+                                        <Link
+                                            href={teacherAccounts.index()}
+                                            className="flex items-center justify-between rounded-xl border border-slate-200 p-3 transition hover:border-indigo-300 hover:bg-indigo-50/40 dark:border-slate-800 dark:hover:bg-slate-800"
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <span className="flex size-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
+                                                    <UserCog className="size-4" />
+                                                </span>
+                                                <div>
+                                                    <div className="text-xs font-bold text-slate-800 dark:text-white">
+                                                        Kelola Akun
+                                                    </div>
+                                                    <div className="text-[11px] text-slate-400">
+                                                        Guru & Siswa
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <ChevronRight className="size-4 text-slate-400" />
+                                        </Link>
+                                    )}
+
                                     {!isScheduleManager && (
                                         <Link
                                             href={tugasUrl}
@@ -287,6 +311,38 @@ export default function Dashboard(props: Props) {
                                     <ArrowRight className="size-3.5" />
                                 </Link>
                             </div>
+
+                            {isScheduleManager && (
+                                <div className="flex flex-col justify-between rounded-2xl border border-t-[3px] border-slate-200 border-t-indigo-500 bg-white p-5 shadow-xs dark:border-slate-800 dark:border-t-indigo-500 dark:bg-slate-900">
+                                    <div>
+                                        <div className="flex items-center gap-3">
+                                            <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
+                                                <UserCog className="size-5" />
+                                            </span>
+                                            <div>
+                                                <h3 className="text-sm font-bold text-slate-800 dark:text-white">
+                                                    Kelola Akun
+                                                </h3>
+                                                <p className="text-[11px] text-slate-400">
+                                                    Akun Guru & Siswa
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                                            Tambah akun guru dan siswa, perbarui
+                                            data, atur akses khusus, reset
+                                            password, atau hapus akun.
+                                        </p>
+                                    </div>
+                                    <Link
+                                        href={teacherAccounts.index()}
+                                        className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/50 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100/70 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300"
+                                    >
+                                        Buka Kelola Akun
+                                        <ArrowRight className="size-3.5" />
+                                    </Link>
+                                </div>
+                            )}
 
                             {/* Card 2: Tugas Kelas */}
                             {!isScheduleManager && (

@@ -23,7 +23,7 @@ class LoginCaptcha
     }
 
     /**
-     * Validate and consume the current captcha answer.
+     * Validate the submitted captcha answer against the session value.
      */
     public static function validate(Request $request): bool
     {
@@ -34,5 +34,13 @@ class LoginCaptcha
         }
 
         return (int) $request->input('captcha_answer') === (int) $expected;
+    }
+
+    /**
+     * Consume the current captcha so the same answer cannot be reused.
+     */
+    public static function consume(Request $request): void
+    {
+        $request->session()->forget(self::SESSION_KEY);
     }
 }

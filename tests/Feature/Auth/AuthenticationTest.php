@@ -59,11 +59,33 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create();
 
+        $response = $this->withCaptcha()->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+            'captcha_answer' => self::CAPTCHA_ANSWER,
+        ]);
+
+        $response->assertSessionMissing('login_captcha_answer');
+        $this->assertGuest();
+    }
+
+    public function test_captcha_must_be_requested_again_after_a_failed_attempt()
+    {
+        $user = User::factory()->create();
+
         $this->withCaptcha()->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'wrong-password',
             'captcha_answer' => self::CAPTCHA_ANSWER,
         ]);
+
+        // The captcha has already been consumed, so retrying with the same
+        // answer (without loading a new question) must be rejected.
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+            'captcha_answer' => self::CAPTCHA_ANSWER,
+        ])->assertSessionHasErrors('captcha_answer');
 
         $this->assertGuest();
     }

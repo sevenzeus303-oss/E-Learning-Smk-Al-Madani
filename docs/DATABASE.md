@@ -67,6 +67,10 @@ Jika ingin mengulang dari nol **dan menghapus semua data**:
 php artisan migrate:fresh --seed --force
 ```
 
+> Di production, `db:seed` **tidak** mengisi data sekolah (guru, siswa, kelas)
+> kecuali `SEED_SCHOOL_DATA=true` di `.env`. Ini untuk mencegah pembuatan akun
+> dengan password default saat deploy.
+
 ## 6. Cek koneksi
 
 ```bash

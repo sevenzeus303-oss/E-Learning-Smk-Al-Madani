@@ -7,6 +7,7 @@ import {
     LayoutGrid,
     LogOut,
     User as UserIcon,
+    UserCog,
 } from 'lucide-react';
 import { useState } from 'react';
 import AppLogo from '@/components/app-logo';
@@ -33,6 +34,7 @@ import { dashboard, logout } from '@/routes';
 import profil from '@/routes/profil';
 import studentClassrooms from '@/routes/student/classrooms';
 import studentQuizzes from '@/routes/student/quizzes';
+import teacherAccounts from '@/routes/teacher/accounts';
 import teacherClassrooms from '@/routes/teacher/classrooms';
 import teacherAttendance from '@/routes/teacher/attendance';
 import teacherQuizzes from '@/routes/teacher/quizzes';
@@ -59,6 +61,7 @@ export function AppSidebar() {
     const isDashboardActive = currentUrl.startsWith('/dashboard');
     const isProfilActive =
         currentUrl.startsWith('/profil') || currentUrl.startsWith('/settings');
+    const isAccountsActive = currentUrl.startsWith('/teacher/accounts');
     const isKuisActive =
         currentUrl.startsWith('/student/quizzes') ||
         currentUrl.startsWith('/teacher/quizzes');
@@ -322,6 +325,39 @@ export function AppSidebar() {
                                 </div>
                             )}
                         </div>
+                    )}
+
+                    {isScheduleManager && (
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Link
+                                    href={teacherAccounts.index()}
+                                    className={`flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1 ${
+                                        isAccountsActive
+                                            ? 'bg-[#eef4ff] font-semibold text-[#1e40af] group-data-[collapsible=icon]:bg-transparent dark:bg-blue-950/60 dark:text-blue-300'
+                                            : 'font-medium text-slate-600 hover:bg-slate-100 group-data-[collapsible=icon]:hover:bg-transparent dark:text-slate-300 dark:hover:bg-slate-800'
+                                    }`}
+                                >
+                                    <span
+                                        className={`flex size-9 shrink-0 items-center justify-center rounded-xl transition ${
+                                            isAccountsActive
+                                                ? 'bg-[#1e40af] text-white shadow-sm'
+                                                : 'border border-slate-200 bg-slate-50/70 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                                        }`}
+                                    >
+                                        <UserCog className="size-4" />
+                                    </span>
+                                    <span className="truncate group-data-[collapsible=icon]:hidden">
+                                        Kelola Akun
+                                    </span>
+                                </Link>
+                            </TooltipTrigger>
+                            {isCollapsed && (
+                                <TooltipContent side="right">
+                                    Kelola Akun
+                                </TooltipContent>
+                            )}
+                        </Tooltip>
                     )}
 
                     {/* Divider + Keluar */}

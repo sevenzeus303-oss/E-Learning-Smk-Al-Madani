@@ -3,15 +3,12 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Student\JoinClassroomRequest;
 use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
 use App\Models\Classroom;
 use App\Models\User;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -38,41 +35,6 @@ class ClassroomController extends Controller
             'classrooms' => $classrooms,
             'todayDay' => Classroom::currentIndonesianDay(),
         ]);
-    }
-
-    public function join(JoinClassroomRequest $request): RedirectResponse
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User, 401);
-
-        $code = strtoupper(trim((string) $request->validated('code')));
-        $classroom = Classroom::query()->where('code', $code)->first();
-
-        if ($classroom === null) {
-            throw ValidationException::withMessages([
-                'code' => 'Kode kelas tidak ditemukan. Periksa kembali kode dari guru Anda.',
-            ]);
-        }
-
-        if ($classroom->students()->where('users.id', $user->id)->exists()) {
-            Inertia::flash('toast', [
-                'type' => 'info',
-                'message' => "Anda sudah tergabung di kelas \"{$classroom->name}\".",
-            ]);
-
-            return to_route('student.classrooms.show', $classroom);
-        }
-
-        $classroom->students()->attach($user->id, [
-            'joined_at' => now(),
-        ]);
-
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => "Berhasil bergabung ke kelas \"{$classroom->name}\".",
-        ]);
-
-        return to_route('student.classrooms.show', $classroom);
     }
 
     public function show(Request $request, Classroom $classroom): Response

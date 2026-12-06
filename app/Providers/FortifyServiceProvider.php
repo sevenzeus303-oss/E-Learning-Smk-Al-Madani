@@ -47,11 +47,21 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::createUsersUsing(CreateNewUser::class);
 
         Fortify::authenticateUsing(function (Request $request): ?User {
+            // Fortify invokes this callback twice per login (once to
+            // authenticate, once to check for two-factor authentication).
+            // Reuse the user resolved on the first call so the captcha is
+            // only validated and consumed once.
+            if ($request->attributes->has('login.authenticated_user')) {
+                return $request->attributes->get('login.authenticated_user');
+            }
+
             if (! LoginCaptcha::validate($request)) {
                 throw ValidationException::withMessages([
                     'captcha_answer' => 'Jawaban captcha salah atau sudah kedaluwarsa. Silakan coba lagi.',
                 ]);
             }
+
+            LoginCaptcha::consume($request);
 
             $login = trim((string) $request->input(Fortify::username()));
             $password = (string) $request->input('password');
@@ -66,6 +76,8 @@ class FortifyServiceProvider extends ServiceProvider
                 ->first();
 
             if ($user !== null && Hash::check($password, $user->password)) {
+                $request->attributes->set('login.authenticated_user', $user);
+
                 return $user;
             }
 

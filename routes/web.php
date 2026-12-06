@@ -8,6 +8,7 @@ use App\Http\Controllers\Student\AttendanceController as StudentAttendanceContro
 use App\Http\Controllers\Student\ClassroomController as StudentClassroomController;
 use App\Http\Controllers\Student\MaterialController as StudentMaterialController;
 use App\Http\Controllers\Student\QuizController as StudentQuizController;
+use App\Http\Controllers\Teacher\AccountController as TeacherAccountController;
 use App\Http\Controllers\Teacher\AssignmentController as TeacherAssignmentController;
 use App\Http\Controllers\Teacher\AttendanceController as TeacherAttendanceController;
 use App\Http\Controllers\Teacher\ClassroomController as TeacherClassroomController;
@@ -67,6 +68,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('materials', [TeacherMaterialController::class, 'index'])->name('materials.index');
             Route::post('materials', [TeacherMaterialController::class, 'store'])->name('materials.store');
             Route::delete('materials/{material}', [TeacherMaterialController::class, 'destroy'])->name('materials.destroy');
+
+            Route::get('accounts', [TeacherAccountController::class, 'index'])->name('accounts.index');
+            Route::post('accounts', [TeacherAccountController::class, 'store'])->name('accounts.store');
+            Route::patch('accounts/{user}', [TeacherAccountController::class, 'update'])->name('accounts.update');
+            Route::delete('accounts/{user}', [TeacherAccountController::class, 'destroy'])->name('accounts.destroy');
+            Route::post('accounts/{user}/reset-password', [TeacherAccountController::class, 'resetPassword'])->name('accounts.reset-password');
         });
 
     Route::middleware('role:student')
@@ -74,7 +81,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('student.')
         ->group(function () {
             Route::get('classrooms', [StudentClassroomController::class, 'index'])->name('classrooms.index');
-            Route::post('classrooms/join', [StudentClassroomController::class, 'join'])->name('classrooms.join');
             Route::get('classrooms/{classroom}', [StudentClassroomController::class, 'show'])->name('classrooms.show');
 
             Route::get('attendance', [StudentAttendanceController::class, 'index'])->name('attendance.index');

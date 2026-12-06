@@ -11,10 +11,9 @@ class ClassroomTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_teacher_can_create_classroom_and_student_can_join_by_code(): void
+    public function test_teacher_can_create_classroom(): void
     {
         $teacher = User::factory()->teacher()->create();
-        $student = User::factory()->student()->create();
 
         $response = $this->actingAs($teacher)->post(route('teacher.classrooms.store'), [
             'name' => 'Fisika XII-A',
@@ -24,24 +23,15 @@ class ClassroomTest extends TestCase
 
         $classroom = Classroom::query()->where('name', 'Fisika XII-A')->firstOrFail();
         $response->assertRedirect(route('teacher.classrooms.show', $classroom));
-
-        $joinResponse = $this->actingAs($student)->post(route('student.classrooms.join'), [
-            'code' => strtolower($classroom->code),
-        ]);
-
-        $joinResponse->assertRedirect(route('student.classrooms.show', $classroom));
-        $this->assertTrue($classroom->students()->where('users.id', $student->id)->exists());
     }
 
-    public function test_student_gets_validation_error_when_joining_with_invalid_code(): void
+    public function test_students_cannot_join_classrooms_by_code(): void
     {
         $student = User::factory()->student()->create();
 
-        $response = $this->actingAs($student)->post(route('student.classrooms.join'), [
-            'code' => 'INVALID',
-        ]);
-
-        $response->assertSessionHasErrors('code');
+        $this->actingAs($student)
+            ->post('/student/classrooms/join', ['code' => 'INVALID'])
+            ->assertMethodNotAllowed();
     }
 
     public function test_teacher_cannot_view_another_teachers_classroom(): void
