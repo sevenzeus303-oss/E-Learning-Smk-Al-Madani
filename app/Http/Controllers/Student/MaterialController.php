@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\Classroom;
+use App\Models\Material;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -18,8 +19,10 @@ class MaterialController extends Controller
         abort_unless($user instanceof User, 401);
 
         $enrolledClassrooms = $user->enrolledClassrooms()
+            ->with('teacher:id,name')
             ->select(
                 'classrooms.id',
+                'classrooms.teacher_id',
                 'classrooms.name',
                 'classrooms.subject',
                 'classrooms.class_code',
@@ -36,26 +39,32 @@ class MaterialController extends Controller
             abort(404);
         }
 
-        $classrooms = $enrolledClassrooms
-            ->sortByDesc(fn (Classroom $classroom) => $classroom->id === $requestedId)
-            ->unique(fn (Classroom $classroom) => $classroom->name.'|'.$classroom->class_code)
-            ->values();
-
         $classroom = $requestedId !== null
-            ? $classrooms->firstWhere('id', $requestedId)
-            : $classrooms->first();
+            ? $enrolledClassrooms->firstWhere('id', $requestedId)
+            : $enrolledClassrooms->first();
 
         if ($classroom !== null) {
             Gate::authorize('view', $classroom);
         }
 
-        $materials = $classroom
-            ? $classroom->materials()->with('teacher:id,name')->latest()->get()
-            : collect();
+        $materials = collect();
+
+        if ($classroom !== null) {
+            $siblingIds = $enrolledClassrooms
+                ->filter(fn (Classroom $item): bool => $item->name === $classroom->name
+                    && $item->class_code === $classroom->class_code
+                    && $item->teacher_id === $classroom->teacher_id)
+                ->pluck('id');
+
+            $materials = Material::query()
+                ->whereIn('classroom_id', $siblingIds)
+                ->with('teacher:id,name')
+                ->latest()
+                ->get();
+        }
 
         return Inertia::render('student/materials/index', [
-            'classrooms' => $classrooms,
-            'selectedClassroomId' => $classroom?->id,
+            'classroom' => $classroom,
             'materials' => $materials,
         ]);
     }

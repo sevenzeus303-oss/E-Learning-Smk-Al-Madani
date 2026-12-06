@@ -33,24 +33,26 @@ class MaterialController extends Controller
             abort(404);
         }
 
-        // A class can appear several times in the weekly schedule. Show one
-        // option per subject + class group so the dropdown is not duplicated.
-        $classrooms = $taughtClassrooms
-            ->sortByDesc(fn (Classroom $classroom) => $classroom->id === $requestedId)
-            ->unique(fn (Classroom $classroom) => $classroom->name.'|'.$classroom->class_code)
-            ->values();
-
         $selectedClassroom = $requestedId !== null
-            ? $classrooms->firstWhere('id', $requestedId)
-            : $classrooms->first();
+            ? $taughtClassrooms->firstWhere('id', $requestedId)
+            : $taughtClassrooms->first();
 
-        $materials = $selectedClassroom
-            ? $selectedClassroom->materials()->latest()->get()
-            : collect();
+        $materials = collect();
+
+        if ($selectedClassroom !== null) {
+            $siblingIds = $taughtClassrooms
+                ->filter(fn (Classroom $item): bool => $item->name === $selectedClassroom->name
+                    && $item->class_code === $selectedClassroom->class_code)
+                ->pluck('id');
+
+            $materials = Material::query()
+                ->whereIn('classroom_id', $siblingIds)
+                ->latest()
+                ->get();
+        }
 
         return Inertia::render('teacher/materials/index', [
-            'classrooms' => $classrooms,
-            'selectedClassroomId' => $selectedClassroom?->id,
+            'classroom' => $selectedClassroom,
             'materials' => $materials,
         ]);
     }

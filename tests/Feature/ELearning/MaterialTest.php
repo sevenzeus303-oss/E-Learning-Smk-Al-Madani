@@ -193,4 +193,69 @@ class MaterialTest extends TestCase
             ->delete(route('teacher.materials.destroy', $material))
             ->assertForbidden();
     }
+
+    public function test_materials_are_scoped_to_clicked_subject_across_weekly_slots(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+
+        $mondaySlot = Classroom::create([
+            'teacher_id' => $teacher->id,
+            'name' => 'DDPK',
+            'class_code' => '10-RPL',
+            'code' => '10RPL-MON',
+            'day_of_week' => 'Senin',
+        ]);
+        $tuesdaySlot = Classroom::create([
+            'teacher_id' => $teacher->id,
+            'name' => 'DDPK',
+            'class_code' => '10-RPL',
+            'code' => '10RPL-TUE',
+            'day_of_week' => 'Selasa',
+        ]);
+        $otherSubject = Classroom::create([
+            'teacher_id' => $teacher->id,
+            'name' => 'MULOK',
+            'class_code' => '10-RPL',
+            'code' => '10RPL-MUL',
+            'day_of_week' => 'Jumat',
+        ]);
+
+        $student->enrolledClassrooms()->attach([
+            $mondaySlot->id,
+            $tuesdaySlot->id,
+            $otherSubject->id,
+        ]);
+
+        Material::create([
+            'classroom_id' => $mondaySlot->id,
+            'teacher_id' => $teacher->id,
+            'title' => 'Modul DDPK',
+        ]);
+        Material::create([
+            'classroom_id' => $otherSubject->id,
+            'teacher_id' => $teacher->id,
+            'title' => 'Modul MULOK',
+        ]);
+
+        $this->actingAs($student)
+            ->get(route('student.materials.index', ['classroom_id' => $tuesdaySlot->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('student/materials/index')
+                ->where('classroom.name', 'DDPK')
+                ->has('materials', 1)
+                ->where('materials.0.title', 'Modul DDPK')
+            );
+
+        $this->actingAs($student)
+            ->get(route('student.materials.index', ['classroom_id' => $otherSubject->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('student/materials/index')
+                ->where('classroom.name', 'MULOK')
+                ->has('materials', 1)
+                ->where('materials.0.title', 'Modul MULOK')
+            );
+    }
 }

@@ -71,9 +71,11 @@ export function AppSidebar() {
         (currentUrl.startsWith('/student/classrooms') ||
             currentUrl.startsWith('/student/attendance') ||
             currentUrl.startsWith('/student/assignments') ||
+            currentUrl.startsWith('/student/materials') ||
             currentUrl.startsWith('/teacher/classrooms') ||
             currentUrl.startsWith('/teacher/attendance') ||
-            currentUrl.startsWith('/teacher/assignments'));
+            currentUrl.startsWith('/teacher/assignments') ||
+            currentUrl.startsWith('/teacher/materials'));
     const isJadwalGroupActive = isJadwalSubActive || isKuisActive;
 
     const [jadwalOpen, setJadwalOpen] = useState<boolean>(true);

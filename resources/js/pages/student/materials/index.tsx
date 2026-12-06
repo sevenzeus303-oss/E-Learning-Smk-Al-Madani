@@ -1,5 +1,6 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
+    ArrowLeft,
     BookOpen,
     Download,
     ExternalLink,
@@ -14,59 +15,59 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import materialsRoutes from '@/routes/materials';
-import studentMaterials from '@/routes/student/materials';
+import studentClassrooms from '@/routes/student/classrooms';
 import {
-    formatClassroomOption,
     formatDateTime,
     type ClassroomSummary,
     type MaterialItem,
 } from '@/types/elearning';
 
 type Props = {
-    classrooms: ClassroomSummary[];
-    selectedClassroomId: number | null;
+    classroom: ClassroomSummary | null;
     materials: MaterialItem[];
 };
 
-export default function StudentMaterialsIndex({
-    classrooms,
-    selectedClassroomId,
-    materials,
-}: Props) {
-    const handleClassroomChange = (value: string) => {
-        router.get(
-            studentMaterials.index.url({ query: { classroom_id: value } }),
-            {},
-            { preserveScroll: true },
-        );
-    };
-
+export default function StudentMaterialsIndex({ classroom, materials }: Props) {
     return (
         <>
-            <Head title="Materi Pembelajaran | SMK Al-Madani" />
+            <Head
+                title={
+                    classroom
+                        ? `Materi ${classroom.name} | SMK Al-Madani`
+                        : 'Materi Pembelajaran | SMK Al-Madani'
+                }
+            />
             <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
                 <div>
+                    <Link
+                        href={studentClassrooms.index()}
+                        className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1e40af] hover:underline"
+                    >
+                        <ArrowLeft className="size-3.5" />
+                        Kembali ke Jadwal Mata Pelajaran
+                    </Link>
                     <div className="flex items-center gap-2.5">
                         <BookOpen className="size-6 text-[#1e40af]" />
                         <h1 className="text-xl font-extrabold tracking-tight text-slate-800 sm:text-2xl dark:text-white">
-                            Materi Pembelajaran
+                            {classroom
+                                ? `Materi ${classroom.name}`
+                                : 'Materi Pembelajaran'}
                         </h1>
                     </div>
                     <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-                        Unduh materi, modul, atau buka tautan belajar dari guru
-                        Anda.
+                        {classroom ? (
+                            <>
+                                Kelas: {classroom.class_code ?? '-'} • Guru:{' '}
+                                {classroom.teacher?.name ?? '-'}
+                            </>
+                        ) : (
+                            'Unduh materi, modul, atau buka tautan belajar dari guru Anda.'
+                        )}
                     </p>
                 </div>
 
-                {classrooms.length === 0 ? (
+                {!classroom ? (
                     <Card>
                         <CardContent className="py-10 text-center text-sm text-muted-foreground">
                             Anda belum terdaftar di kelas mana pun.
@@ -75,48 +76,22 @@ export default function StudentMaterialsIndex({
                 ) : (
                     <Card>
                         <CardHeader>
-                            <div className="flex flex-wrap items-start justify-between gap-3">
-                                <div>
-                                    <CardTitle>
-                                        Daftar Materi ({materials.length})
-                                    </CardTitle>
-                                    <CardDescription>
-                                        Pilih kelas untuk melihat materi yang
-                                        dibagikan guru.
-                                    </CardDescription>
-                                </div>
-                                <div className="w-full sm:w-72">
-                                    <Select
-                                        value={
-                                            selectedClassroomId
-                                                ? String(selectedClassroomId)
-                                                : ''
-                                        }
-                                        onValueChange={handleClassroomChange}
-                                    >
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Pilih kelas" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {classrooms.map((classroom) => (
-                                                <SelectItem
-                                                    key={classroom.id}
-                                                    value={String(classroom.id)}
-                                                >
-                                                    {formatClassroomOption(
-                                                        classroom,
-                                                    )}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </div>
+                            <CardTitle>
+                                Daftar Materi ({materials.length})
+                            </CardTitle>
+                            <CardDescription>
+                                Materi pembelajaran yang dibagikan untuk mata
+                                pelajaran {classroom.name}
+                                {classroom.class_code
+                                    ? ` (${classroom.class_code})`
+                                    : ''}
+                                .
+                            </CardDescription>
                         </CardHeader>
                         <CardContent>
                             {materials.length === 0 ? (
                                 <p className="text-sm text-muted-foreground">
-                                    Belum ada materi di kelas ini.
+                                    Belum ada materi untuk mata pelajaran ini.
                                 </p>
                             ) : (
                                 <div className="space-y-3">

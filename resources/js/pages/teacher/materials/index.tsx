@@ -1,5 +1,6 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
+    ArrowLeft,
     BookOpen,
     Download,
     ExternalLink,
@@ -18,15 +19,9 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import materialsRoutes from '@/routes/materials';
+import teacherClassrooms from '@/routes/teacher/classrooms';
 import teacherMaterials from '@/routes/teacher/materials';
 import {
     formatClassroomOption,
@@ -36,16 +31,11 @@ import {
 } from '@/types/elearning';
 
 type Props = {
-    classrooms: ClassroomSummary[];
-    selectedClassroomId: number | null;
+    classroom: ClassroomSummary | null;
     materials: MaterialItem[];
 };
 
-export default function TeacherMaterialsIndex({
-    classrooms,
-    selectedClassroomId,
-    materials,
-}: Props) {
+export default function TeacherMaterialsIndex({ classroom, materials }: Props) {
     const { data, setData, post, processing, errors, reset, transform } =
         useForm<{
             classroom_id: string;
@@ -54,30 +44,18 @@ export default function TeacherMaterialsIndex({
             link_url: string;
             file: File | null;
         }>({
-            classroom_id: selectedClassroomId
-                ? String(selectedClassroomId)
-                : '',
+            classroom_id: classroom ? String(classroom.id) : '',
             title: '',
             description: '',
             link_url: '',
             file: null,
         });
 
-    const handleClassroomChange = (value: string) => {
-        router.get(
-            teacherMaterials.index.url({ query: { classroom_id: value } }),
-            {},
-            { preserveScroll: true },
-        );
-    };
-
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         transform((payload) => ({
             ...payload,
-            classroom_id: selectedClassroomId
-                ? String(selectedClassroomId)
-                : '',
+            classroom_id: classroom ? String(classroom.id) : '',
         }));
         post(teacherMaterials.store.url(), {
             forceFormData: true,
@@ -98,22 +76,38 @@ export default function TeacherMaterialsIndex({
 
     return (
         <>
-            <Head title="Materi Pembelajaran | SMK Al-Madani" />
+            <Head
+                title={
+                    classroom
+                        ? `Materi ${classroom.name} | SMK Al-Madani`
+                        : 'Materi Pembelajaran | SMK Al-Madani'
+                }
+            />
             <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
                 <div>
+                    <Link
+                        href={teacherClassrooms.index()}
+                        className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1e40af] hover:underline"
+                    >
+                        <ArrowLeft className="size-3.5" />
+                        Kembali ke Jadwal Mata Pelajaran
+                    </Link>
                     <div className="flex items-center gap-2.5">
                         <BookOpen className="size-6 text-[#1e40af]" />
                         <h1 className="text-xl font-extrabold tracking-tight text-slate-800 sm:text-2xl dark:text-white">
-                            Materi Pembelajaran
+                            {classroom
+                                ? `Materi ${classroom.name}`
+                                : 'Materi Pembelajaran'}
                         </h1>
                     </div>
                     <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-                        Bagikan materi, modul, atau tautan belajar untuk siswa
-                        di kelas yang Anda ampu.
+                        {classroom
+                            ? `Kelas: ${classroom.class_code ?? '-'} — Bagikan materi, modul, atau tautan belajar untuk mata pelajaran ini.`
+                            : 'Bagikan materi, modul, atau tautan belajar untuk siswa di kelas yang Anda ampu.'}
                     </p>
                 </div>
 
-                {classrooms.length === 0 ? (
+                {!classroom ? (
                     <Card>
                         <CardContent className="py-10 text-center text-sm text-muted-foreground">
                             Buat jadwal kelas terlebih dahulu sebelum
@@ -126,8 +120,11 @@ export default function TeacherMaterialsIndex({
                             <CardHeader>
                                 <CardTitle>Upload Materi</CardTitle>
                                 <CardDescription>
-                                    Isi judul dan lampirkan file atau tautan
-                                    materi.
+                                    Materi untuk{' '}
+                                    <span className="font-semibold text-foreground">
+                                        {formatClassroomOption(classroom)}
+                                    </span>
+                                    .
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
@@ -135,42 +132,7 @@ export default function TeacherMaterialsIndex({
                                     onSubmit={handleSubmit}
                                     className="space-y-4"
                                 >
-                                    <div className="grid gap-1.5">
-                                        <Label>Kelas</Label>
-                                        <Select
-                                            value={
-                                                selectedClassroomId
-                                                    ? String(
-                                                          selectedClassroomId,
-                                                      )
-                                                    : ''
-                                            }
-                                            onValueChange={
-                                                handleClassroomChange
-                                            }
-                                        >
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Pilih kelas" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {classrooms.map((classroom) => (
-                                                    <SelectItem
-                                                        key={classroom.id}
-                                                        value={String(
-                                                            classroom.id,
-                                                        )}
-                                                    >
-                                                        {formatClassroomOption(
-                                                            classroom,
-                                                        )}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <InputError
-                                            message={errors.classroom_id}
-                                        />
-                                    </div>
+                                    <InputError message={errors.classroom_id} />
 
                                     <div className="grid gap-1.5">
                                         <Label htmlFor="title">
@@ -269,13 +231,18 @@ export default function TeacherMaterialsIndex({
                                 </CardTitle>
                                 <CardDescription>
                                     Materi yang sudah dibagikan ke siswa pada
-                                    kelas ini.
+                                    mata pelajaran {classroom.name}
+                                    {classroom.class_code
+                                        ? ` (${classroom.class_code})`
+                                        : ''}
+                                    .
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
                                 {materials.length === 0 ? (
                                     <p className="text-sm text-muted-foreground">
-                                        Belum ada materi di kelas ini.
+                                        Belum ada materi untuk mata pelajaran
+                                        ini.
                                     </p>
                                 ) : (
                                     <div className="space-y-3">
