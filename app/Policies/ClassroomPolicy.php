@@ -22,13 +22,11 @@ class ClassroomPolicy
 
     public function update(User $user, Classroom $classroom): bool
     {
-        return $user->isTeacher()
-            && ($user->isScheduleManager() || $classroom->teacher_id === $user->id);
+        return $user->isScheduleManager();
     }
 
     public function delete(User $user, Classroom $classroom): bool
     {
-        return $user->isTeacher()
-            && ($user->isScheduleManager() || $classroom->teacher_id === $user->id);
+        return $user->isScheduleManager();
     }
 }

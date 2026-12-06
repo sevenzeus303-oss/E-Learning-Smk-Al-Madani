@@ -62,6 +62,7 @@ class AttendanceController extends Controller
         return Inertia::render('teacher/attendance/index', [
             'sessions' => $sessions,
             'classGroups' => ClassGroup::forTeacher($user->id, $user->isAttendanceCoordinator()),
+            'canRecap' => $user->isAttendanceCoordinator() || $user->isHomeroomTeacher(),
         ]);
     }
 
@@ -73,7 +74,7 @@ class AttendanceController extends Controller
         abort_unless($user instanceof User, 401);
 
         return Inertia::render('teacher/attendance/recap', [
-            'classGroups' => ClassGroup::forTeacher($user->id, $user->isAttendanceCoordinator()),
+            'classGroups' => ClassGroup::forRecap($user),
             'selectedClassCode' => $classCode,
             'canViewAllClasses' => $user->isAttendanceCoordinator(),
             'semester' => $semester,
@@ -293,11 +294,18 @@ class AttendanceController extends Controller
             'year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
         ]);
 
+        $isCoordinator = $user->isAttendanceCoordinator();
+
+        abort_unless(
+            $isCoordinator || $user->isHomeroomTeacher(),
+            403,
+            'Rekap absensi hanya dapat diakses oleh wali kelas dan koordinator absensi.',
+        );
+
         $semester = $validated['semester'] ?? $this->currentSemester();
         $year = (int) ($validated['year'] ?? now()->year);
 
-        $isCoordinator = $user->isAttendanceCoordinator();
-        $classGroups = ClassGroup::forTeacher($user->id, $isCoordinator);
+        $classGroups = ClassGroup::forRecap($user);
         $allowedCodes = array_column($classGroups, 'class_code');
 
         $requested = $validated['class_code'] ?? null;

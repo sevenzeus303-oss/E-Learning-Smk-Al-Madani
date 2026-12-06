@@ -63,6 +63,26 @@ class ClassGroup
     }
 
     /**
+     * Class groups whose attendance recap the user may view. The attendance
+     * coordinator can recap every class, while a homeroom teacher can recap
+     * only their own class.
+     *
+     * @return array<int, array{class_code: string, students_count: int}>
+     */
+    public static function forRecap(User $user): array
+    {
+        if ($user->isAttendanceCoordinator()) {
+            return self::all();
+        }
+
+        if ($user->isHomeroomTeacher()) {
+            return self::withCounts([$user->homeroom_class_code]);
+        }
+
+        return [];
+    }
+
+    /**
      * @param  array<int, string>  $classCodes
      * @return array<int, array{class_code: string, students_count: int}>
      */

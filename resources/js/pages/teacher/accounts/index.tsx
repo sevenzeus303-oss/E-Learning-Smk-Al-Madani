@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
+    BookOpen,
     CalendarDays,
     ClipboardCheck,
     GraduationCap,
@@ -36,8 +37,27 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import accounts from '@/routes/teacher/accounts';
+import teacherClassrooms from '@/routes/teacher/classrooms';
 
 type UserRole = 'teacher' | 'student';
+
+type TeachingClassroom = {
+    id: number;
+    name: string;
+    class_code: string | null;
+    course_code: string | null;
+    credits: number;
+    day_of_week: string | null;
+    start_time: string | null;
+    end_time: string | null;
+    schedule_slots:
+        | {
+              day_of_week: string;
+              start_time: string;
+              end_time: string;
+          }[]
+        | null;
+};
 
 type Account = {
     id: number;
@@ -49,6 +69,7 @@ type Account = {
     is_schedule_manager: boolean;
     email_verified_at: string | null;
     created_at: string;
+    taught_classrooms: TeachingClassroom[];
 };
 
 type PaginationLink = {
@@ -109,6 +130,81 @@ const paginationLabel = (label: string) => {
 
     return label;
 };
+
+const slotsFor = (classroom: TeachingClassroom) => {
+    if (classroom.schedule_slots && classroom.schedule_slots.length > 0) {
+        return classroom.schedule_slots;
+    }
+
+    if (classroom.day_of_week) {
+        return [
+            {
+                day_of_week: classroom.day_of_week,
+                start_time: classroom.start_time ?? '',
+                end_time: classroom.end_time ?? '',
+            },
+        ];
+    }
+
+    return [];
+};
+
+const scheduleLabel = (classroom: TeachingClassroom) => {
+    const slots = slotsFor(classroom)
+        .map(
+            (slot) => `${slot.day_of_week} ${slot.start_time}-${slot.end_time}`,
+        )
+        .join(', ');
+
+    return slots !== '' ? slots : 'Jadwal belum diatur';
+};
+
+const uniqueSubjects = (classrooms: TeachingClassroom[]) => {
+    const seen = new Set<string>();
+
+    return classrooms.filter((classroom) => {
+        const key = classroom.name.trim().toLowerCase();
+
+        if (seen.has(key)) {
+            return false;
+        }
+
+        seen.add(key);
+
+        return true;
+    });
+};
+
+function SubjectBadges({ classrooms }: { classrooms: TeachingClassroom[] }) {
+    const subjects = uniqueSubjects(classrooms);
+
+    if (subjects.length === 0) {
+        return <span className="text-xs text-slate-400">Belum ada mapel</span>;
+    }
+
+    return (
+        <div className="flex max-w-60 flex-wrap gap-1">
+            {subjects.slice(0, 3).map((classroom) => (
+                <Badge
+                    key={classroom.name}
+                    variant="outline"
+                    title={classroom.class_code ?? undefined}
+                    className="border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                >
+                    {classroom.name}
+                </Badge>
+            ))}
+            {subjects.length > 3 && (
+                <Badge
+                    variant="outline"
+                    className="border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400"
+                >
+                    +{subjects.length - 3}
+                </Badge>
+            )}
+        </div>
+    );
+}
 
 export default function TeacherAccountsIndex({
     accounts: paginatedAccounts,
@@ -355,6 +451,9 @@ export default function TeacherAccountsIndex({
                                     <th className="px-4 py-3">Akun</th>
                                     <th className="px-4 py-3">Peran</th>
                                     <th className="px-4 py-3">NIP / NIS</th>
+                                    <th className="px-4 py-3">
+                                        Mata Pelajaran
+                                    </th>
                                     <th className="px-4 py-3">Akses Khusus</th>
                                     <th className="px-4 py-3 text-right">
                                         Aksi
@@ -365,7 +464,7 @@ export default function TeacherAccountsIndex({
                                 {paginatedAccounts.data.length === 0 ? (
                                     <tr>
                                         <td
-                                            colSpan={5}
+                                            colSpan={6}
                                             className="px-4 py-12 text-center text-sm text-slate-500 dark:text-slate-400"
                                         >
                                             Tidak ada akun yang cocok dengan
@@ -408,6 +507,19 @@ export default function TeacherAccountsIndex({
                                             </td>
                                             <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
                                                 {account.identity_number ?? '-'}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {account.role === 'teacher' ? (
+                                                    <SubjectBadges
+                                                        classrooms={
+                                                            account.taught_classrooms
+                                                        }
+                                                    />
+                                                ) : (
+                                                    <span className="text-xs text-slate-400">
+                                                        -
+                                                    </span>
+                                                )}
                                             </td>
                                             <td className="px-4 py-3">
                                                 <div className="flex flex-wrap gap-1.5">
@@ -569,37 +681,40 @@ export default function TeacherAccountsIndex({
                                 <InputError message={errors.email} />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="grid gap-1.5">
-                                    <Label>Peran</Label>
-                                    <Select
-                                        value={data.role}
-                                        onValueChange={(value) =>
-                                            setData('role', value as UserRole)
-                                        }
-                                        disabled={editing !== null}
-                                    >
-                                        <SelectTrigger>
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="teacher">
-                                                Guru
-                                            </SelectItem>
-                                            <SelectItem value="student">
-                                                Siswa
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    {editing && (
-                                        <p className="text-[11px] text-slate-400">
-                                            Peran akun tidak dapat diubah saat
-                                            edit. Hapus lalu buat akun baru jika
-                                            perlu mengganti peran.
-                                        </p>
-                                    )}
-                                    <InputError message={errors.role} />
-                                </div>
+                            <div
+                                className={
+                                    editing
+                                        ? 'grid gap-3'
+                                        : 'grid grid-cols-2 gap-3'
+                                }
+                            >
+                                {!editing && (
+                                    <div className="grid gap-1.5">
+                                        <Label>Peran</Label>
+                                        <Select
+                                            value={data.role}
+                                            onValueChange={(value) =>
+                                                setData(
+                                                    'role',
+                                                    value as UserRole,
+                                                )
+                                            }
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="teacher">
+                                                    Guru
+                                                </SelectItem>
+                                                <SelectItem value="student">
+                                                    Siswa
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        <InputError message={errors.role} />
+                                    </div>
+                                )}
 
                                 <div className="grid gap-1.5">
                                     <Label htmlFor="identity_number">
@@ -643,6 +758,86 @@ export default function TeacherAccountsIndex({
                                         menggantinya lewat menu Profil.
                                     </p>
                                     <InputError message={errors.password} />
+                                </div>
+                            )}
+
+                            {editing && editing.role === 'teacher' && (
+                                <div className="grid gap-2.5 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+                                            <BookOpen className="size-4 text-[#1e40af]" />
+                                            Mata Pelajaran yang Diampu
+                                        </div>
+                                        <Button
+                                            asChild
+                                            size="sm"
+                                            variant="outline"
+                                        >
+                                            <Link
+                                                href={teacherClassrooms.index.url(
+                                                    {
+                                                        query: {
+                                                            teacher_id:
+                                                                editing.id,
+                                                        },
+                                                    },
+                                                )}
+                                            >
+                                                Atur Mapel & Jadwal
+                                            </Link>
+                                        </Button>
+                                    </div>
+
+                                    {editing.taught_classrooms.length === 0 ? (
+                                        <p className="text-[11px] text-slate-400">
+                                            Belum ada mata pelajaran atau jadwal
+                                            untuk guru ini.
+                                        </p>
+                                    ) : (
+                                        <div className="space-y-2">
+                                            {editing.taught_classrooms.map(
+                                                (classroom) => (
+                                                    <div
+                                                        key={classroom.id}
+                                                        className="rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-800/40"
+                                                    >
+                                                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                                                {classroom.name}
+                                                            </span>
+                                                            <Badge
+                                                                variant="outline"
+                                                                className="border-slate-200 text-[10px] text-slate-500 dark:border-slate-700 dark:text-slate-400"
+                                                            >
+                                                                {classroom.class_code ??
+                                                                    '-'}
+                                                            </Badge>
+                                                        </div>
+                                                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-400">
+                                                            <span>
+                                                                {scheduleLabel(
+                                                                    classroom,
+                                                                )}
+                                                            </span>
+                                                            <span>•</span>
+                                                            <span>
+                                                                {
+                                                                    classroom.credits
+                                                                }{' '}
+                                                                JP
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                ),
+                                            )}
+                                        </div>
+                                    )}
+
+                                    <p className="text-[11px] text-slate-400">
+                                        Untuk menambah, mengganti, atau
+                                        menghapus mapel, gunakan tombol Atur
+                                        Mapel & Jadwal.
+                                    </p>
                                 </div>
                             )}
                         </div>

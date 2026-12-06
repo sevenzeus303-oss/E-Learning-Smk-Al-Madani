@@ -30,6 +30,23 @@ class AccountController extends Controller
         $role = $validated['role'] ?? null;
 
         $accounts = User::query()
+            ->with(['taughtClassrooms' => function ($query): void {
+                $query
+                    ->select([
+                        'id',
+                        'teacher_id',
+                        'name',
+                        'class_code',
+                        'course_code',
+                        'credits',
+                        'day_of_week',
+                        'start_time',
+                        'end_time',
+                        'schedule_slots',
+                    ])
+                    ->orderBy('class_code')
+                    ->orderBy('name');
+            }])
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('name', 'like', "%{$search}%")

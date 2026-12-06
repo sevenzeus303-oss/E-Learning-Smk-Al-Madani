@@ -38,11 +38,13 @@ import type { AttendanceSessionItem, ClassGroupItem } from '@/types/elearning';
 type Props = {
     sessions: AttendanceSessionItem[];
     classGroups: ClassGroupItem[];
+    canRecap: boolean;
 };
 
 export default function TeacherAttendanceIndex({
     sessions,
     classGroups,
+    canRecap,
 }: Props) {
     const [open, setOpen] = useState(false);
     const today = new Date().toISOString().slice(0, 10);
@@ -84,12 +86,14 @@ export default function TeacherAttendanceIndex({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <Button variant="outline" asChild>
-                            <Link href={teacherAttendance.recap()}>
-                                <FileSpreadsheet className="mr-2 size-4" />
-                                Rekap Semester
-                            </Link>
-                        </Button>
+                        {canRecap && (
+                            <Button variant="outline" asChild>
+                                <Link href={teacherAttendance.recap()}>
+                                    <FileSpreadsheet className="mr-2 size-4" />
+                                    Rekap Semester
+                                </Link>
+                            </Button>
+                        )}
 
                         <Dialog open={open} onOpenChange={setOpen}>
                             <DialogTrigger asChild>

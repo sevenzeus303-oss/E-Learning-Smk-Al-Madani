@@ -10,7 +10,7 @@ class StoreClassroomRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isTeacher() ?? false;
+        return $this->user()?->isScheduleManager() ?? false;
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\ELearning;
 
+use App\Models\Classroom;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -54,6 +55,34 @@ class AccountManagerTest extends TestCase
                 ->where('filters.role', 'teacher')
                 ->has('accounts.data', 1)
                 ->where('accounts.data.0.name', 'Wery Saputra')
+            );
+    }
+
+    public function test_account_list_includes_teacher_teaching_subjects(): void
+    {
+        $manager = User::factory()->scheduleManager()->create();
+        $teacher = User::factory()->teacher()->create([
+            'name' => 'Guru Mapel',
+        ]);
+
+        Classroom::create([
+            'teacher_id' => $teacher->id,
+            'name' => 'Matematika',
+            'class_code' => '10-RPL',
+            'code' => 'MTK10RPL',
+            'credits' => 3,
+            'day_of_week' => 'Senin',
+            'start_time' => '08:00',
+            'end_time' => '10:30',
+        ]);
+
+        $this->actingAs($manager)
+            ->get(route('teacher.accounts.index', ['q' => 'Guru Mapel']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('accounts.data', 1)
+                ->where('accounts.data.0.taught_classrooms.0.name', 'Matematika')
+                ->where('accounts.data.0.taught_classrooms.0.class_code', '10-RPL')
             );
     }
 

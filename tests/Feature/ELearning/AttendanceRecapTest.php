@@ -23,9 +23,9 @@ class AttendanceRecapTest extends TestCase
         $this->withoutVite();
     }
 
-    public function test_teacher_can_view_semester_recap_and_download_excel(): void
+    public function test_homeroom_teacher_can_view_semester_recap_and_download_excel(): void
     {
-        $teacher = User::factory()->teacher()->create();
+        $teacher = User::factory()->homeroomTeacher('10A')->create();
         $ahmad = User::factory()->student()->create(['name' => 'Ahmad']);
         $budi = User::factory()->student()->create(['name' => 'Budi']);
 
@@ -137,20 +137,62 @@ class AttendanceRecapTest extends TestCase
         $this->assertStringContainsString('Ahmad', $sheet);
     }
 
-    public function test_other_teacher_cannot_access_recap_of_another_teachers_classroom(): void
+    public function test_non_homeroom_teacher_cannot_access_recap(): void
     {
-        $owner = User::factory()->teacher()->create();
-        $other = User::factory()->teacher()->create();
+        $teacher = User::factory()->teacher()->create();
 
-        $classroom = Classroom::create([
+        $this->actingAs($teacher)
+            ->get(route('teacher.attendance.recap'))
+            ->assertForbidden();
+
+        $this->actingAs($teacher)
+            ->get(route('teacher.attendance.recap-export'))
+            ->assertForbidden();
+    }
+
+    public function test_homeroom_teacher_cannot_recap_another_class(): void
+    {
+        $homeroom = User::factory()->homeroomTeacher('10A')->create();
+        $owner = User::factory()->teacher()->create();
+
+        Classroom::create([
             'teacher_id' => $owner->id,
             'name' => 'Basis Data',
             'class_code' => '11A',
             'code' => 'BD11A',
         ]);
 
-        $this->actingAs($other)
-            ->get(route('teacher.attendance.recap', ['class_code' => $classroom->class_code]))
+        $this->actingAs($homeroom)
+            ->get(route('teacher.attendance.recap', ['class_code' => '11A']))
             ->assertSessionHasErrors('class_code');
+    }
+
+    public function test_attendance_coordinator_can_recap_every_class(): void
+    {
+        $coordinator = User::factory()->attendanceCoordinator()->create();
+        $owner = User::factory()->teacher()->create();
+
+        Classroom::create([
+            'teacher_id' => $owner->id,
+            'name' => 'Pemrograman Web',
+            'class_code' => '10A',
+            'code' => 'PWEB10A',
+        ]);
+
+        Classroom::create([
+            'teacher_id' => $owner->id,
+            'name' => 'Basis Data',
+            'class_code' => '11A',
+            'code' => 'BD11A',
+        ]);
+
+        $this->actingAs($coordinator)
+            ->get(route('teacher.attendance.recap'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('teacher/attendance/recap')
+                ->where('canViewAllClasses', true)
+                ->has('classGroups', 2)
+            );
     }
 }

@@ -12,13 +12,16 @@ import {
     Hash,
     LogIn,
     Monitor,
+    Printer,
     User,
     Zap,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import studentAssignments from '@/routes/student/assignments';
 import studentClassrooms from '@/routes/student/classrooms';
 import studentMaterials from '@/routes/student/materials';
 import studentQuizzes from '@/routes/student/quizzes';
+import studentSchedule from '@/routes/student/schedule';
 import type { ClassroomSummary } from '@/types/elearning';
 
 type Props = {
@@ -194,6 +197,17 @@ export default function StudentClassroomsIndex({
                             <Clock className="size-3.5 text-emerald-600" />
                             {todayDateLabel}
                         </span>
+
+                        <Button asChild size="sm">
+                            <a
+                                href={studentSchedule.print.url()}
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                <Printer className="mr-1.5 size-4" />
+                                Cetak Jadwal
+                            </a>
+                        </Button>
                     </div>
                 </div>
 

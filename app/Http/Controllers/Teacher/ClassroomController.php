@@ -12,6 +12,7 @@ use App\Support\ClassGroup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,9 +25,25 @@ class ClassroomController extends Controller
 
         $isScheduleManager = $user->isScheduleManager();
 
+        $validated = $request->validate([
+            'teacher_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->where('role', UserRole::Teacher->value),
+            ],
+        ]);
+
+        $selectedTeacherId = isset($validated['teacher_id'])
+            ? (int) $validated['teacher_id']
+            : null;
+
         $classrooms = $isScheduleManager
             ? Classroom::query()
             : $user->taughtClassrooms();
+
+        if ($isScheduleManager && $selectedTeacherId !== null) {
+            $classrooms->where('teacher_id', $selectedTeacherId);
+        }
 
         $classrooms = $classrooms
             ->with('teacher:id,name')
@@ -45,6 +62,7 @@ class ClassroomController extends Controller
             'todayDay' => Classroom::currentIndonesianDay(),
             'canManageAllClasses' => $user->isAttendanceCoordinator(),
             'isScheduleManager' => $isScheduleManager,
+            'selectedTeacherId' => $isScheduleManager ? $selectedTeacherId : null,
             'teachers' => $isScheduleManager
                 ? User::query()
                     ->where('role', UserRole::Teacher)
@@ -60,17 +78,15 @@ class ClassroomController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        abort_if(
-            $user->isAttendanceCoordinator(),
+        abort_unless(
+            $user->isScheduleManager(),
             403,
-            'Akun koordinator absensi tidak dapat membuat jadwal kelas.',
+            'Hanya pengelola jadwal yang dapat membuat jadwal kelas.',
         );
 
         $validated = $request->validated();
 
-        $teacherId = $user->isScheduleManager()
-            ? (int) $validated['teacher_id']
-            : $user->id;
+        $teacherId = (int) $validated['teacher_id'];
 
         $scheduleSlots = $validated['schedule_slots'] ?? [];
 
@@ -174,9 +190,17 @@ class ClassroomController extends Controller
 
         $validated = $request->validate([
             'class_code' => ['nullable', 'string', 'max:40'],
+            'teacher_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->where('role', UserRole::Teacher->value),
+            ],
         ]);
 
         $classCode = $validated['class_code'] ?? null;
+        $teacherId = isset($validated['teacher_id'])
+            ? (int) $validated['teacher_id']
+            : null;
 
         $query = Classroom::query();
 
@@ -184,14 +208,25 @@ class ClassroomController extends Controller
             $query->where('class_code', $classCode);
         }
 
+        if ($teacherId !== null) {
+            $query->where('teacher_id', $teacherId);
+        }
+
         $deleted = $query->count();
         $query->delete();
 
+        $message = $teacherId !== null
+            ? 'Semua jadwal guru '
+                .(User::query()->whereKey($teacherId)->value('name') ?? 'tersebut')
+                .($classCode ? " untuk kelas {$classCode}" : '')
+                ." ({$deleted} mapel) berhasil dihapus."
+            : ($classCode
+                ? "Semua jadwal kelas {$classCode} ({$deleted} mapel) berhasil dihapus."
+                : "Semua jadwal mapel ({$deleted} mapel) berhasil dihapus.");
+
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => $classCode
-                ? "Semua jadwal kelas {$classCode} ({$deleted} mapel) berhasil dihapus."
-                : "Semua jadwal mapel ({$deleted} mapel) berhasil dihapus.",
+            'message' => $message,
         ]);
 
         return back();

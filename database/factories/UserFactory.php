@@ -69,6 +69,14 @@ class UserFactory extends Factory
         ]);
     }
 
+    public function homeroomTeacher(string $classCode = '10-RPL'): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::Teacher,
+            'homeroom_class_code' => $classCode,
+        ]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */

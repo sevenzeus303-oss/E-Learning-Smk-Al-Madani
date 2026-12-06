@@ -101,7 +101,7 @@ class ScheduleManagerTest extends TestCase
         $this->assertCount(3, $classroom->schedule_slots ?? []);
     }
 
-    public function test_regular_teacher_cannot_assign_schedule_to_another_teacher(): void
+    public function test_regular_teacher_cannot_create_schedule(): void
     {
         $teacher = User::factory()->teacher()->create();
         $other = User::factory()->teacher()->create();
@@ -115,14 +115,9 @@ class ScheduleManagerTest extends TestCase
                 'start_time' => '08:00',
                 'end_time' => '09:30',
             ])
-            ->assertSessionHasNoErrors();
+            ->assertForbidden();
 
-        $this->assertDatabaseHas('classrooms', [
-            'teacher_id' => $teacher->id,
-            'name' => 'Sejarah',
-        ]);
         $this->assertDatabaseMissing('classrooms', [
-            'teacher_id' => $other->id,
             'name' => 'Sejarah',
         ]);
     }
@@ -227,5 +222,68 @@ class ScheduleManagerTest extends TestCase
         $this->actingAs($manager)
             ->get(route('teacher.quizzes.index'))
             ->assertForbidden();
+    }
+
+    public function test_schedule_manager_can_filter_schedule_by_teacher(): void
+    {
+        $manager = User::factory()->scheduleManager()->create();
+        $first = User::factory()->teacher()->create();
+        $second = User::factory()->teacher()->create();
+
+        Classroom::create([
+            'teacher_id' => $first->id,
+            'name' => 'Matematika',
+            'class_code' => '10-RPL',
+            'code' => 'MTK10RPL',
+        ]);
+
+        Classroom::create([
+            'teacher_id' => $second->id,
+            'name' => 'Fisika',
+            'class_code' => '11-TKJ',
+            'code' => 'FS11TKJ',
+        ]);
+
+        $this->actingAs($manager)
+            ->get(route('teacher.classrooms.index', [
+                'teacher_id' => $first->id,
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('selectedTeacherId', $first->id)
+                ->has('classrooms', 1)
+                ->where('classrooms.0.name', 'Matematika')
+                ->where('classrooms.0.teacher_id', $first->id)
+            );
+    }
+
+    public function test_destroy_all_can_be_scoped_to_a_teacher(): void
+    {
+        $manager = User::factory()->scheduleManager()->create();
+        $first = User::factory()->teacher()->create();
+        $second = User::factory()->teacher()->create();
+
+        Classroom::create([
+            'teacher_id' => $first->id,
+            'name' => 'Matematika',
+            'class_code' => '10-RPL',
+            'code' => 'MTK10RPL',
+        ]);
+
+        Classroom::create([
+            'teacher_id' => $second->id,
+            'name' => 'Fisika',
+            'class_code' => '11-TKJ',
+            'code' => 'FS11TKJ',
+        ]);
+
+        $this->actingAs($manager)
+            ->delete(route('teacher.classrooms.destroy-all', [
+                'teacher_id' => $first->id,
+            ]))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('classrooms', ['teacher_id' => $first->id]);
+        $this->assertDatabaseHas('classrooms', ['teacher_id' => $second->id]);
     }
 }

@@ -208,20 +208,13 @@ class AttendanceCoordinatorTest extends TestCase
         $this->assertStringContainsString('11-TKJ', $sheet);
     }
 
-    public function test_regular_teacher_cannot_recap_all_classes(): void
+    public function test_regular_teacher_cannot_access_attendance_recap(): void
     {
         $teacher = User::factory()->teacher()->create();
 
-        Classroom::create([
-            'teacher_id' => $teacher->id,
-            'name' => 'Matematika',
-            'class_code' => '10-RPL',
-            'code' => 'MTK10RPL',
-        ]);
-
         $this->actingAs($teacher)
             ->get(route('teacher.attendance.recap', ['class_code' => 'all']))
-            ->assertSessionHasErrors('class_code');
+            ->assertForbidden();
     }
 
     public function test_coordinator_cannot_access_quiz_features(): void

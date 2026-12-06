@@ -25,6 +25,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property bool $is_attendance_coordinator
  * @property bool $is_schedule_manager
  * @property string|null $identity_number
+ * @property string|null $homeroom_class_code
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -34,7 +35,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'role', 'is_attendance_coordinator', 'is_schedule_manager', 'identity_number', 'email_verified_at', 'password'])]
+#[Fillable(['name', 'email', 'role', 'is_attendance_coordinator', 'is_schedule_manager', 'identity_number', 'homeroom_class_code', 'email_verified_at', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
@@ -84,6 +85,20 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function isScheduleManager(): bool
     {
         return $this->isTeacher() && $this->is_schedule_manager;
+    }
+
+    /**
+     * Homeroom teachers may recap attendance for their assigned class group.
+     */
+    public function isHomeroomTeacher(): bool
+    {
+        return $this->isTeacher() && $this->homeroom_class_code !== null;
+    }
+
+    public function isHomeroomTeacherOf(string $classCode): bool
+    {
+        return $this->isHomeroomTeacher()
+            && $this->homeroom_class_code === $classCode;
     }
 
     /**

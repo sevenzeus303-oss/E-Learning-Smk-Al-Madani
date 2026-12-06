@@ -81,6 +81,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('student.')
         ->group(function () {
             Route::get('classrooms', [StudentClassroomController::class, 'index'])->name('classrooms.index');
+            Route::get('schedule/print', [StudentClassroomController::class, 'printSchedule'])->name('schedule.print');
             Route::get('classrooms/{classroom}', [StudentClassroomController::class, 'show'])->name('classrooms.show');
 
             Route::get('attendance', [StudentAttendanceController::class, 'index'])->name('attendance.index');

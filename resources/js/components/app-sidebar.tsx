@@ -62,6 +62,7 @@ export function AppSidebar() {
     const isProfilActive =
         currentUrl.startsWith('/profil') || currentUrl.startsWith('/settings');
     const isAccountsActive = currentUrl.startsWith('/teacher/accounts');
+    const isScheduleActive = currentUrl.startsWith('/teacher/classrooms');
     const isKuisActive =
         currentUrl.startsWith('/student/quizzes') ||
         currentUrl.startsWith('/teacher/quizzes');
@@ -161,8 +162,39 @@ export function AppSidebar() {
                         )}
                     </Tooltip>
 
-                    {/* 3. Jadwal Mapel Dropdown (Expanded inline vs Collapsed flyout) */}
-                    {isCollapsed ? (
+                    {/* 3. Jadwal Mapel */}
+                    {isScheduleManager ? (
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Link
+                                    href={jadwalHref}
+                                    className={`flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1 ${
+                                        isScheduleActive
+                                            ? 'bg-[#eef4ff] font-semibold text-[#1e40af] group-data-[collapsible=icon]:bg-transparent dark:bg-blue-950/60 dark:text-blue-300'
+                                            : 'font-medium text-slate-600 hover:bg-slate-100 group-data-[collapsible=icon]:hover:bg-transparent dark:text-slate-300 dark:hover:bg-slate-800'
+                                    }`}
+                                >
+                                    <span
+                                        className={`flex size-9 shrink-0 items-center justify-center rounded-xl transition ${
+                                            isScheduleActive
+                                                ? 'bg-[#1e40af] text-white shadow-sm'
+                                                : 'border border-slate-200 bg-slate-50/70 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                                        }`}
+                                    >
+                                        <CalendarDays className="size-4" />
+                                    </span>
+                                    <span className="truncate group-data-[collapsible=icon]:hidden">
+                                        Jadwal Mata Pelajaran
+                                    </span>
+                                </Link>
+                            </TooltipTrigger>
+                            {isCollapsed && (
+                                <TooltipContent side="right">
+                                    Jadwal Mata Pelajaran
+                                </TooltipContent>
+                            )}
+                        </Tooltip>
+                    ) : isCollapsed ? (
                         <DropdownMenu>
                             <Tooltip>
                                 <TooltipTrigger asChild>

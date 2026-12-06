@@ -53,6 +53,7 @@ type Props = {
     todayDay: string;
     canManageAllClasses: boolean;
     isScheduleManager: boolean;
+    selectedTeacherId: number | null;
     teachers: { id: number; name: string }[];
     classGroups: { class_code: string; students_count: number }[];
 };
@@ -64,6 +65,7 @@ export default function TeacherClassroomsIndex({
     todayDay,
     canManageAllClasses,
     isScheduleManager,
+    selectedTeacherId,
     teachers,
     classGroups,
 }: Props) {
@@ -71,8 +73,18 @@ export default function TeacherClassroomsIndex({
     const [editingId, setEditingId] = useState<number | null>(null);
     const [selectedClassCode, setSelectedClassCode] = useState('all');
 
+    const defaultTeacherId = selectedTeacherId
+        ? String(selectedTeacherId)
+        : teachers[0]
+          ? String(teachers[0].id)
+          : '';
+
+    const selectedTeacher = teachers.find(
+        (teacher) => teacher.id === selectedTeacherId,
+    );
+
     const { data, setData, post, patch, processing, errors, reset } = useForm({
-        teacher_id: teachers[0] ? String(teachers[0].id) : '',
+        teacher_id: defaultTeacherId,
         name: '',
         subject: '',
         class_code: '10-RPL',
@@ -188,7 +200,7 @@ export default function TeacherClassroomsIndex({
         const day = todayDay === 'Minggu' ? 'Senin' : todayDay;
 
         setData({
-            teacher_id: teachers[0] ? String(teachers[0].id) : '',
+            teacher_id: defaultTeacherId,
             name: '',
             subject: '',
             class_code:
@@ -227,10 +239,15 @@ export default function TeacherClassroomsIndex({
     };
 
     const handleDeleteAll = () => {
-        const scope =
+        const scope = [
+            selectedTeacher ? `guru ${selectedTeacher.name}` : null,
             selectedClassCode === 'all'
                 ? 'SEMUA kelas'
-                : `kelas ${selectedClassCode}`;
+                : `kelas ${selectedClassCode}`,
+        ]
+            .filter(Boolean)
+            .join(' ');
+
         const confirmed = window.confirm(
             `Hapus SEMUA jadwal mapel untuk ${scope}? Tindakan ini tidak dapat dibatalkan.`,
         );
@@ -241,10 +258,14 @@ export default function TeacherClassroomsIndex({
 
         router.delete(
             teacherClassrooms.destroyAll.url({
-                query:
-                    selectedClassCode === 'all'
-                        ? {}
-                        : { class_code: selectedClassCode },
+                query: {
+                    ...(selectedClassCode !== 'all'
+                        ? { class_code: selectedClassCode }
+                        : {}),
+                    ...(selectedTeacherId
+                        ? { teacher_id: selectedTeacherId }
+                        : {}),
+                },
             }),
             { preserveScroll: true },
         );
@@ -302,13 +323,17 @@ export default function TeacherClassroomsIndex({
                             <CalendarDays className="size-6 text-emerald-600" />
                             <h1 className="text-xl font-extrabold tracking-tight text-slate-800 sm:text-2xl dark:text-white">
                                 {isScheduleManager
-                                    ? 'Kelola Jadwal Mata Pelajaran'
+                                    ? selectedTeacher
+                                        ? `Jadwal Mengajar: ${selectedTeacher.name}`
+                                        : 'Kelola Jadwal Mata Pelajaran'
                                     : 'Jadwal Mata Pelajaran Guru'}
                             </h1>
                         </div>
                         <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
                             {isScheduleManager
-                                ? 'Buat dan atur jadwal mata pelajaran untuk seluruh kelas serta tentukan guru pengampunya.'
+                                ? selectedTeacher
+                                    ? 'Atur mata pelajaran, kelas, dan jam mengajar guru ini. Perubahan langsung tersimpan ke jadwal.'
+                                    : 'Buat dan atur jadwal mata pelajaran untuk seluruh kelas serta tentukan guru pengampunya.'
                                 : 'Kelola jadwal kelas, bagikan materi, buka presensi siswa, buat form tugas, dan susun kuis mata pelajaran.'}
                         </p>
                     </div>
@@ -318,6 +343,14 @@ export default function TeacherClassroomsIndex({
                             <Clock className="size-3.5 text-emerald-600" />
                             {todayDateLabel}
                         </span>
+
+                        {isScheduleManager && selectedTeacherId && (
+                            <Button asChild size="sm" variant="outline">
+                                <Link href={teacherClassrooms.index()}>
+                                    Tampilkan Semua Jadwal
+                                </Link>
+                            </Button>
+                        )}
 
                         {canManageAllClasses && (
                             <Button
@@ -332,7 +365,7 @@ export default function TeacherClassroomsIndex({
                             </Button>
                         )}
 
-                        {!canManageAllClasses && (
+                        {isScheduleManager && (
                             <Dialog open={open} onOpenChange={setOpen}>
                                 <DialogTrigger asChild>
                                     <Button
@@ -347,8 +380,11 @@ export default function TeacherClassroomsIndex({
                                         Buat Jadwal Kelas
                                     </Button>
                                 </DialogTrigger>
-                                <DialogContent className="max-w-lg">
-                                    <form onSubmit={handleSubmit}>
+                                <DialogContent className="max-h-[90vh] max-w-2xl overflow-hidden">
+                                    <form
+                                        onSubmit={handleSubmit}
+                                        className="flex max-h-[calc(90vh-3rem)] flex-col"
+                                    >
                                         <DialogHeader>
                                             <DialogTitle>
                                                 {editingId
@@ -363,7 +399,7 @@ export default function TeacherClassroomsIndex({
                                                       : 'Isi detail jadwal kelas yang akan dibuat. Jadwal akan otomatis tersedia untuk siswa yang terdaftar.'}
                                             </DialogDescription>
                                         </DialogHeader>
-                                        <div className="grid gap-3.5 py-4">
+                                        <div className="grid min-h-0 flex-1 gap-3.5 overflow-y-auto py-4 pr-1">
                                             {isScheduleManager && (
                                                 <div className="grid gap-1.5">
                                                     <Label htmlFor="teacher_id">
@@ -720,7 +756,7 @@ export default function TeacherClassroomsIndex({
                                                 </div>
                                             )}
                                         </div>
-                                        <DialogFooter>
+                                        <DialogFooter className="shrink-0 border-t pt-3">
                                             <Button
                                                 type="submit"
                                                 disabled={processing}
