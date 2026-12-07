@@ -291,18 +291,59 @@ export default function TeacherClassroomsIndex({
                 ]
               : [];
 
-    const todayClassrooms = classrooms.filter((c) =>
-        slotsFor(c).some(
+    const todaySlotsFor = (classroom: ClassroomSummary) =>
+        slotsFor(classroom).filter(
             (slot) => slot.day_of_week.toLowerCase() === todayDay.toLowerCase(),
-        ),
+        );
+
+    const todayClassrooms = classrooms.filter(
+        (classroom) => todaySlotsFor(classroom).length > 0,
     );
     const otherClassrooms = classrooms.filter(
-        (c) =>
-            !slotsFor(c).some(
-                (slot) =>
-                    slot.day_of_week.toLowerCase() === todayDay.toLowerCase(),
-            ),
+        (classroom) => todaySlotsFor(classroom).length === 0,
     );
+
+    // Combine duplicate cards that belong to the same subject and class on
+    // the same day, so a subject split by a break becomes one card.
+    const groupedTodayClassrooms = (() => {
+        const groups = new Map<string, ClassroomSummary[]>();
+
+        for (const classroom of todayClassrooms) {
+            const key = [
+                classroom.class_code ?? '',
+                classroom.name,
+                classroom.course_code ?? '',
+            ].join('|');
+
+            groups.set(key, [...(groups.get(key) ?? []), classroom]);
+        }
+
+        return [...groups.values()]
+            .map((members) => {
+                const ordered = [...members].sort((a, b) =>
+                    (todaySlotsFor(a)[0]?.start_time ?? '').localeCompare(
+                        todaySlotsFor(b)[0]?.start_time ?? '',
+                    ),
+                );
+                const slots = ordered
+                    .flatMap((classroom) => todaySlotsFor(classroom))
+                    .sort((a, b) => a.start_time.localeCompare(b.start_time));
+
+                return {
+                    ...ordered[0],
+                    schedule_slots: slots,
+                    credits: members.reduce(
+                        (total, classroom) => total + (classroom.credits ?? 0),
+                        0,
+                    ),
+                };
+            })
+            .sort((a, b) =>
+                (a.schedule_slots?.[0]?.start_time ?? '').localeCompare(
+                    b.schedule_slots?.[0]?.start_time ?? '',
+                ),
+            );
+    })();
     const selectedClassrooms =
         selectedClassCode === 'all'
             ? classrooms
@@ -326,7 +367,9 @@ export default function TeacherClassroomsIndex({
                                     ? selectedTeacher
                                         ? `Jadwal Mengajar: ${selectedTeacher.name}`
                                         : 'Kelola Jadwal Mata Pelajaran'
-                                    : 'Jadwal Mata Pelajaran Guru'}
+                                    : canManageAllClasses
+                                      ? 'Koordinator Absensi'
+                                      : 'Jadwal Mata Pelajaran Guru'}
                             </h1>
                         </div>
                         <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
@@ -334,7 +377,9 @@ export default function TeacherClassroomsIndex({
                                 ? selectedTeacher
                                     ? 'Atur mata pelajaran, kelas, dan jam mengajar guru ini. Perubahan langsung tersimpan ke jadwal.'
                                     : 'Buat dan atur jadwal mata pelajaran untuk seluruh kelas serta tentukan guru pengampunya.'
-                                : 'Kelola jadwal kelas, bagikan materi, buka presensi siswa, buat form tugas, dan susun kuis mata pelajaran.'}
+                                : canManageAllClasses
+                                  ? 'Akun ini tidak memiliki jadwal mengajar. Kelola absensi dan rekap seluruh kelas dari halaman Absensi Siswa.'
+                                  : 'Kelola jadwal kelas, bagikan materi, buka presensi siswa, buat form tugas, dan susun kuis mata pelajaran.'}
                         </p>
                     </div>
 
@@ -945,7 +990,7 @@ export default function TeacherClassroomsIndex({
                     </>
                 )}
 
-                {!isScheduleManager && (
+                {!isScheduleManager && !canManageAllClasses && (
                     <>
                         {/* Section 1: Jadwal Hari Ini */}
                         <section className="space-y-4">
@@ -958,18 +1003,19 @@ export default function TeacherClassroomsIndex({
                                     </h2>
                                 </div>
                                 <span className="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white">
-                                    {todayClassrooms.length} Mata Pelajaran
+                                    {groupedTodayClassrooms.length} Mata
+                                    Pelajaran
                                 </span>
                             </div>
 
-                            {todayClassrooms.length === 0 ? (
+                            {groupedTodayClassrooms.length === 0 ? (
                                 <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
                                     Tidak ada jadwal mengajar pada hari{' '}
                                     {todayDay}.
                                 </div>
                             ) : (
                                 <div className="grid gap-6 lg:grid-cols-2">
-                                    {todayClassrooms.map((classroom) => (
+                                    {groupedTodayClassrooms.map((classroom) => (
                                         <TeacherScheduleCard
                                             key={classroom.id}
                                             classroom={classroom}

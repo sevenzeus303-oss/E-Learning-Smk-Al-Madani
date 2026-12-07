@@ -1,5 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
-import { FileText, Plus } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import { FileText, Plus, RotateCcw, Search } from 'lucide-react';
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -9,28 +10,108 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { dashboard } from '@/routes';
 import teacherAssignments from '@/routes/teacher/assignments';
 import { formatDateTime } from '@/types/elearning';
 import type { AssignmentItem } from '@/types/elearning';
 
-type Props = {
-    assignments: AssignmentItem[];
+type Filters = {
+    class_code?: string | null;
+    subject?: string | null;
+    status?: string | null;
+    q?: string | null;
 };
 
-export default function TeacherAssignmentsIndex({ assignments }: Props) {
+type Props = {
+    assignments: AssignmentItem[];
+    classGroups: { class_code: string; students_count: number }[];
+    subjects: string[];
+    filters: Filters;
+};
+
+export default function TeacherAssignmentsIndex({
+    assignments,
+    classGroups,
+    subjects,
+    filters,
+}: Props) {
+    const [search, setSearch] = useState(filters.q ?? '');
+    const [classFilter, setClassFilter] = useState(filters.class_code ?? 'all');
+    const [subjectFilter, setSubjectFilter] = useState(
+        filters.subject ?? 'all',
+    );
+    const [statusFilter, setStatusFilter] = useState(filters.status ?? 'all');
+
+    const applyFilters = (
+        nextSearch = search,
+        nextClass = classFilter,
+        nextSubject = subjectFilter,
+        nextStatus = statusFilter,
+    ) => {
+        router.get(
+            teacherAssignments.index.url(),
+            {
+                ...(nextSearch.trim() !== '' ? { q: nextSearch.trim() } : {}),
+                ...(nextClass !== 'all' ? { class_code: nextClass } : {}),
+                ...(nextSubject !== 'all' ? { subject: nextSubject } : {}),
+                ...(nextStatus !== 'all' ? { status: nextStatus } : {}),
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
+    };
+
+    const resetFilters = () => {
+        setSearch('');
+        setClassFilter('all');
+        setSubjectFilter('all');
+        setStatusFilter('all');
+
+        router.get(
+            teacherAssignments.index.url(),
+            {},
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
+    };
+
+    const hasActiveFilters =
+        search.trim() !== '' ||
+        classFilter !== 'all' ||
+        subjectFilter !== 'all' ||
+        statusFilter !== 'all';
+
     return (
         <>
             <Head title="Manajemen Tugas (Guru)" />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
-                            Manajemen Tugas
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Buat form tugas untuk siswa dan periksa hasil
-                            pengumpulannya.
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="text-2xl font-bold tracking-tight">
+                                Manajemen Tugas
+                            </h1>
+                            <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">
+                                {assignments.length} Tugas
+                            </span>
+                        </div>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Kelola tugas dari semua mata pelajaran yang Anda
+                            ajar, lalu saring berdasarkan kelas.
                         </p>
                     </div>
                     <Button asChild>
@@ -41,17 +122,145 @@ export default function TeacherAssignmentsIndex({ assignments }: Props) {
                     </Button>
                 </div>
 
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        applyFilters();
+                    }}
+                    className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+                >
+                    <div className="relative min-w-60 flex-1">
+                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+                        <Input
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Cari judul tugas..."
+                            className="pl-9"
+                        />
+                    </div>
+
+                    <Select
+                        value={classFilter}
+                        onValueChange={(value) => {
+                            setClassFilter(value);
+                            applyFilters(
+                                search,
+                                value,
+                                subjectFilter,
+                                statusFilter,
+                            );
+                        }}
+                    >
+                        <SelectTrigger className="w-48">
+                            <SelectValue placeholder="Semua Kelas" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Semua Kelas</SelectItem>
+                            {classGroups.map((group) => (
+                                <SelectItem
+                                    key={group.class_code}
+                                    value={group.class_code}
+                                >
+                                    {group.class_code} ({group.students_count}{' '}
+                                    siswa)
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    <Select
+                        value={subjectFilter}
+                        onValueChange={(value) => {
+                            setSubjectFilter(value);
+                            applyFilters(
+                                search,
+                                classFilter,
+                                value,
+                                statusFilter,
+                            );
+                        }}
+                    >
+                        <SelectTrigger className="w-48">
+                            <SelectValue placeholder="Semua Mapel" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">
+                                Semua Mata Pelajaran
+                            </SelectItem>
+                            {subjects.map((subject) => (
+                                <SelectItem key={subject} value={subject}>
+                                    {subject}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    <Select
+                        value={statusFilter}
+                        onValueChange={(value) => {
+                            setStatusFilter(value);
+                            applyFilters(
+                                search,
+                                classFilter,
+                                subjectFilter,
+                                value,
+                            );
+                        }}
+                    >
+                        <SelectTrigger className="w-40">
+                            <SelectValue placeholder="Semua Status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Semua Status</SelectItem>
+                            <SelectItem value="published">
+                                Dipublikasikan
+                            </SelectItem>
+                            <SelectItem value="draft">Draft</SelectItem>
+                        </SelectContent>
+                    </Select>
+
+                    <Button type="submit" variant="outline">
+                        <Search className="mr-1.5 size-4" />
+                        Cari
+                    </Button>
+
+                    {hasActiveFilters && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={resetFilters}
+                        >
+                            <RotateCcw className="mr-1.5 size-4" />
+                            Reset
+                        </Button>
+                    )}
+                </form>
+
                 {assignments.length === 0 ? (
                     <Card>
                         <CardContent className="flex flex-col items-center justify-center py-12 text-center">
                             <FileText className="size-10 text-muted-foreground" />
                             <h2 className="mt-4 text-lg font-semibold">
-                                Belum Ada Tugas
+                                {hasActiveFilters
+                                    ? 'Tidak Ada Tugas yang Cocok'
+                                    : 'Belum Ada Tugas'}
                             </h2>
                             <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                                Buat form tugas pertama Anda agar siswa di kelas
-                                dapat mengerjakan dan mengirim jawabannya.
+                                {hasActiveFilters
+                                    ? 'Coba ubah kata kunci atau filter kelas, mata pelajaran, dan status tugas.'
+                                    : 'Buat form tugas pertama Anda agar siswa di kelas dapat mengerjakan dan mengirim jawabannya.'}
                             </p>
+                            {hasActiveFilters && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="mt-4"
+                                    onClick={resetFilters}
+                                >
+                                    <RotateCcw className="mr-1.5 size-4" />
+                                    Reset Filter
+                                </Button>
+                            )}
                         </CardContent>
                     </Card>
                 ) : (
@@ -75,8 +284,19 @@ export default function TeacherAssignmentsIndex({ assignments }: Props) {
                                                 : 'Draft'}
                                         </Badge>
                                     </div>
-                                    <CardDescription>
-                                        {assignment.classroom?.name}
+                                    <CardDescription className="flex flex-wrap items-center gap-2">
+                                        <span>
+                                            {assignment.classroom?.name}
+                                        </span>
+                                        {assignment.classroom?.class_code && (
+                                            <Badge variant="outline">
+                                                Kelas{' '}
+                                                {
+                                                    assignment.classroom
+                                                        .class_code
+                                                }
+                                            </Badge>
+                                        )}
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="mt-auto space-y-3">

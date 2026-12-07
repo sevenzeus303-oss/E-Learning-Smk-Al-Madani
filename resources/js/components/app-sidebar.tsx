@@ -4,6 +4,7 @@ import {
     ChevronDown,
     ClipboardCheck,
     FileQuestion,
+    FileText,
     LayoutGrid,
     LogOut,
     User as UserIcon,
@@ -35,6 +36,7 @@ import profil from '@/routes/profil';
 import studentClassrooms from '@/routes/student/classrooms';
 import studentQuizzes from '@/routes/student/quizzes';
 import teacherAccounts from '@/routes/teacher/accounts';
+import teacherAssignments from '@/routes/teacher/assignments';
 import teacherClassrooms from '@/routes/teacher/classrooms';
 import teacherAttendance from '@/routes/teacher/attendance';
 import teacherQuizzes from '@/routes/teacher/quizzes';
@@ -63,6 +65,11 @@ export function AppSidebar() {
         currentUrl.startsWith('/profil') || currentUrl.startsWith('/settings');
     const isAccountsActive = currentUrl.startsWith('/teacher/accounts');
     const isScheduleActive = currentUrl.startsWith('/teacher/classrooms');
+    const isClassroomsActive =
+        currentUrl.startsWith('/teacher/classrooms') ||
+        currentUrl.startsWith('/student/classrooms');
+    const isAssignmentsActive = currentUrl.startsWith('/teacher/assignments');
+    const isAttendanceActive = currentUrl.startsWith('/teacher/attendance');
     const isKuisActive =
         currentUrl.startsWith('/student/quizzes') ||
         currentUrl.startsWith('/teacher/quizzes');
@@ -196,6 +203,37 @@ export function AppSidebar() {
                                 </TooltipContent>
                             )}
                         </Tooltip>
+                    ) : isCoordinator ? (
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Link
+                                    href={teacherAttendance.index()}
+                                    className={`flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1 ${
+                                        isAttendanceActive
+                                            ? 'bg-[#eef4ff] font-semibold text-[#1e40af] group-data-[collapsible=icon]:bg-transparent dark:bg-blue-950/60 dark:text-blue-300'
+                                            : 'font-medium text-slate-600 hover:bg-slate-100 group-data-[collapsible=icon]:hover:bg-transparent dark:text-slate-300 dark:hover:bg-slate-800'
+                                    }`}
+                                >
+                                    <span
+                                        className={`flex size-9 shrink-0 items-center justify-center rounded-xl transition ${
+                                            isAttendanceActive
+                                                ? 'bg-[#1e40af] text-white shadow-sm'
+                                                : 'border border-slate-200 bg-slate-50/70 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                                        }`}
+                                    >
+                                        <ClipboardCheck className="size-4" />
+                                    </span>
+                                    <span className="truncate group-data-[collapsible=icon]:hidden">
+                                        Absensi Siswa
+                                    </span>
+                                </Link>
+                            </TooltipTrigger>
+                            {isCollapsed && (
+                                <TooltipContent side="right">
+                                    Absensi Siswa
+                                </TooltipContent>
+                            )}
+                        </Tooltip>
                     ) : isCollapsed ? (
                         <DropdownMenu>
                             <Tooltip>
@@ -239,6 +277,17 @@ export function AppSidebar() {
                                         Jadwal Mata Pelajaran
                                     </Link>
                                 </DropdownMenuItem>
+                                {isTeacher && !isScheduleManager && (
+                                    <DropdownMenuItem asChild>
+                                        <Link
+                                            href={teacherAssignments.index()}
+                                            className="cursor-pointer"
+                                        >
+                                            <FileText className="mr-2 size-4 text-amber-600" />
+                                            Tugas
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
                                 {!isCoordinator && !isScheduleManager && (
                                     <DropdownMenuItem asChild>
                                         <Link
@@ -300,20 +349,39 @@ export function AppSidebar() {
                                     <Link
                                         href={jadwalHref}
                                         className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition ${
-                                            isJadwalSubActive
+                                            isClassroomsActive
                                                 ? 'font-semibold text-[#1e40af] dark:text-blue-400'
                                                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                                         }`}
                                     >
                                         <span
                                             className={`size-1.5 rounded-full ${
-                                                isJadwalSubActive
+                                                isClassroomsActive
                                                     ? 'bg-[#1e40af]'
                                                     : 'bg-slate-300'
                                             }`}
                                         />
                                         <span>Jadwal Mata Pelajaran</span>
                                     </Link>
+                                    {isTeacher && !isScheduleManager && (
+                                        <Link
+                                            href={teacherAssignments.index()}
+                                            className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition ${
+                                                isAssignmentsActive
+                                                    ? 'font-semibold text-[#1e40af] dark:text-blue-400'
+                                                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                                            }`}
+                                        >
+                                            <span
+                                                className={`size-1.5 rounded-full ${
+                                                    isAssignmentsActive
+                                                        ? 'bg-[#1e40af]'
+                                                        : 'bg-slate-300'
+                                                }`}
+                                            />
+                                            <span>Tugas</span>
+                                        </Link>
+                                    )}
                                     {!isCoordinator && !isScheduleManager && (
                                         <Link
                                             href={kuisHref}

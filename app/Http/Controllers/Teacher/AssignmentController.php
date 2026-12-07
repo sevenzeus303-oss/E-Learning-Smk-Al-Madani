@@ -9,11 +9,13 @@ use App\Http\Requests\Teacher\UpdateAssignmentRequest;
 use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
 use App\Models\User;
+use App\Support\ClassGroup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,15 +26,62 @@ class AssignmentController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
+        $validated = $request->validate([
+            'class_code' => ['nullable', 'string', 'max:50'],
+            'subject' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', Rule::in(['published', 'draft'])],
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $classCode = $validated['class_code'] ?? null;
+        $subject = $validated['subject'] ?? null;
+        $status = $validated['status'] ?? null;
+        $search = trim($validated['q'] ?? '');
+
         $assignments = Assignment::query()
             ->where('teacher_id', $user->id)
-            ->with(['classroom' => fn ($q) => $q->select('id', 'name', 'subject')->withCount('students')])
+            ->when(
+                $classCode,
+                fn ($query) => $query->whereHas(
+                    'classroom',
+                    fn ($classroom) => $classroom->where('class_code', $classCode),
+                ),
+            )
+            ->when(
+                $subject,
+                fn ($query) => $query->whereHas(
+                    'classroom',
+                    fn ($classroom) => $classroom->where('name', $subject),
+                ),
+            )
+            ->when(
+                $status !== null,
+                fn ($query) => $query->where('is_published', $status === 'published'),
+            )
+            ->when(
+                $search !== '',
+                fn ($query) => $query->where('title', 'like', "%{$search}%"),
+            )
+            ->with(['classroom' => fn ($q) => $q->select('id', 'name', 'subject', 'class_code')->withCount('students')])
             ->withCount('submissions')
             ->latest()
             ->get();
 
         return Inertia::render('teacher/assignments/index', [
             'assignments' => $assignments,
+            'classGroups' => ClassGroup::forTeacher($user->id),
+            'subjects' => $user->taughtClassrooms()
+                ->whereNotNull('name')
+                ->orderBy('name')
+                ->distinct()
+                ->pluck('name')
+                ->values(),
+            'filters' => [
+                'class_code' => $classCode,
+                'subject' => $subject,
+                'status' => $status,
+                'q' => $search !== '' ? $search : null,
+            ],
         ]);
     }
 

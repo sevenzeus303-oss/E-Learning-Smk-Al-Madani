@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Download, ExternalLink, Pencil, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { Download, ExternalLink, Pencil, Search, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -95,6 +95,38 @@ export default function TeacherAssignmentsShow({
     const submittedCount = studentSubmissions.filter(
         (r) => r.submission !== null,
     ).length;
+    const notSubmittedCount = studentSubmissions.length - submittedCount;
+
+    const [submissionFilter, setSubmissionFilter] = useState<
+        'all' | 'submitted' | 'not-submitted'
+    >('all');
+    const [search, setSearch] = useState('');
+
+    const filteredSubmissions = useMemo(() => {
+        const query = search.trim().toLowerCase();
+
+        return studentSubmissions.filter((row) => {
+            if (submissionFilter === 'submitted' && row.submission === null) {
+                return false;
+            }
+
+            if (
+                submissionFilter === 'not-submitted' &&
+                row.submission !== null
+            ) {
+                return false;
+            }
+
+            if (query === '') {
+                return true;
+            }
+
+            const name = row.student.name.toLowerCase();
+            const nis = (row.student.identity_number ?? '').toLowerCase();
+
+            return name.includes(query) || nis.includes(query);
+        });
+    }, [studentSubmissions, submissionFilter, search]);
 
     return (
         <>
@@ -187,169 +219,255 @@ export default function TeacherAssignmentsShow({
                                 Belum ada siswa di kelas ini.
                             </p>
                         ) : (
-                            <div className="space-y-4">
-                                {studentSubmissions.map((row) => (
-                                    <div
-                                        key={row.student.id}
-                                        className="rounded-lg border p-4"
-                                    >
-                                        <div className="flex flex-wrap items-start justify-between gap-3">
-                                            <div>
-                                                <div className="font-semibold">
-                                                    {row.student.name}
-                                                </div>
-                                                <div className="text-xs text-muted-foreground">
-                                                    {row.student.identity_number
-                                                        ? `NIS: ${row.student.identity_number} • `
-                                                        : ''}
-                                                    {row.student.email}
-                                                </div>
-                                            </div>
+                            <>
+                                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant={
+                                                submissionFilter === 'all'
+                                                    ? 'default'
+                                                    : 'outline'
+                                            }
+                                            onClick={() =>
+                                                setSubmissionFilter('all')
+                                            }
+                                        >
+                                            {`Semua (${studentSubmissions.length})`}
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant={
+                                                submissionFilter === 'submitted'
+                                                    ? 'default'
+                                                    : 'outline'
+                                            }
+                                            onClick={() =>
+                                                setSubmissionFilter('submitted')
+                                            }
+                                        >
+                                            {`Sudah Mengumpulkan (${submittedCount})`}
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant={
+                                                submissionFilter ===
+                                                'not-submitted'
+                                                    ? 'default'
+                                                    : 'outline'
+                                            }
+                                            onClick={() =>
+                                                setSubmissionFilter(
+                                                    'not-submitted',
+                                                )
+                                            }
+                                        >
+                                            {`Belum Mengumpulkan (${notSubmittedCount})`}
+                                        </Button>
+                                    </div>
 
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                {!row.submission ? (
-                                                    <Badge variant="outline">
-                                                        Belum Mengumpulkan
-                                                    </Badge>
-                                                ) : (
-                                                    <>
-                                                        <Badge
-                                                            variant={
-                                                                row.submission
-                                                                    .is_late
-                                                                    ? 'destructive'
-                                                                    : 'secondary'
-                                                            }
-                                                        >
-                                                            {row.submission
-                                                                .is_late
-                                                                ? 'Terlambat'
-                                                                : 'Tepat Waktu'}
-                                                        </Badge>
-                                                        {row.submission
-                                                            .score !== null ? (
-                                                            <Badge>
-                                                                Nilai:{' '}
-                                                                {
-                                                                    row
-                                                                        .submission
-                                                                        .score
-                                                                }{' '}
-                                                                /{' '}
-                                                                {
-                                                                    assignment.max_score
-                                                                }
+                                    <div className="relative w-full max-w-xs">
+                                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+                                        <Input
+                                            value={search}
+                                            onChange={(e) =>
+                                                setSearch(e.target.value)
+                                            }
+                                            placeholder="Cari nama atau NIS siswa..."
+                                            className="pl-9"
+                                            autoComplete="off"
+                                        />
+                                    </div>
+                                </div>
+
+                                {filteredSubmissions.length === 0 ? (
+                                    <p className="py-6 text-center text-sm text-muted-foreground">
+                                        Tidak ada siswa yang cocok dengan
+                                        filter.
+                                    </p>
+                                ) : (
+                                    <div className="space-y-4">
+                                        {filteredSubmissions.map((row) => (
+                                            <div
+                                                key={row.student.id}
+                                                className="rounded-lg border p-4"
+                                            >
+                                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                                    <div>
+                                                        <div className="font-semibold">
+                                                            {row.student.name}
+                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">
+                                                            {row.student
+                                                                .identity_number
+                                                                ? `NIS: ${row.student.identity_number} • `
+                                                                : ''}
+                                                            {row.student.email}
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        {!row.submission ? (
+                                                            <Badge variant="outline">
+                                                                Belum
+                                                                Mengumpulkan
                                                             </Badge>
                                                         ) : (
-                                                            <Badge variant="outline">
-                                                                Belum Dinilai
-                                                            </Badge>
-                                                        )}
-                                                        <Button
-                                                            size="sm"
-                                                            onClick={() =>
-                                                                openGradeDialog(
-                                                                    row,
-                                                                )
-                                                            }
-                                                        >
-                                                            {row.submission
-                                                                .score !== null
-                                                                ? 'Ubah Nilai'
-                                                                : 'Beri Nilai'}
-                                                        </Button>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        {row.submission && (
-                                            <div className="mt-3 space-y-2 border-t pt-3 text-sm">
-                                                <div className="text-xs text-muted-foreground">
-                                                    Dikumpulkan pada:{' '}
-                                                    {formatDateTime(
-                                                        row.submission
-                                                            .submitted_at,
-                                                    )}
-                                                </div>
-                                                {row.submission.answer_text && (
-                                                    <p className="rounded bg-muted/50 p-3 whitespace-pre-line">
-                                                        {
-                                                            row.submission
-                                                                .answer_text
-                                                        }
-                                                    </p>
-                                                )}
-                                                <div className="flex flex-wrap gap-2">
-                                                    {row.submission
-                                                        .file_name && (
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            asChild
-                                                        >
-                                                            <a
-                                                                href={submissionsRoutes.download.url(
-                                                                    row
+                                                            <>
+                                                                <Badge
+                                                                    variant={
+                                                                        row
+                                                                            .submission
+                                                                            .is_late
+                                                                            ? 'destructive'
+                                                                            : 'secondary'
+                                                                    }
+                                                                >
+                                                                    {row
                                                                         .submission
-                                                                        .id,
+                                                                        .is_late
+                                                                        ? 'Terlambat'
+                                                                        : 'Tepat Waktu'}
+                                                                </Badge>
+                                                                {row.submission
+                                                                    .score !==
+                                                                null ? (
+                                                                    <Badge>
+                                                                        Nilai:{' '}
+                                                                        {
+                                                                            row
+                                                                                .submission
+                                                                                .score
+                                                                        }{' '}
+                                                                        /{' '}
+                                                                        {
+                                                                            assignment.max_score
+                                                                        }
+                                                                    </Badge>
+                                                                ) : (
+                                                                    <Badge variant="outline">
+                                                                        Belum
+                                                                        Dinilai
+                                                                    </Badge>
                                                                 )}
-                                                            >
-                                                                <Download className="mr-2 size-3.5" />
+                                                                <Button
+                                                                    size="sm"
+                                                                    onClick={() =>
+                                                                        openGradeDialog(
+                                                                            row,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    {row
+                                                                        .submission
+                                                                        .score !==
+                                                                    null
+                                                                        ? 'Ubah Nilai'
+                                                                        : 'Beri Nilai'}
+                                                                </Button>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {row.submission && (
+                                                    <div className="mt-3 space-y-2 border-t pt-3 text-sm">
+                                                        <div className="text-xs text-muted-foreground">
+                                                            Dikumpulkan pada:{' '}
+                                                            {formatDateTime(
+                                                                row.submission
+                                                                    .submitted_at,
+                                                            )}
+                                                        </div>
+                                                        {row.submission
+                                                            .answer_text && (
+                                                            <p className="rounded bg-muted/50 p-3 whitespace-pre-line">
                                                                 {
                                                                     row
                                                                         .submission
-                                                                        .file_name
-                                                                }{' '}
-                                                                (
-                                                                {formatFileSize(
-                                                                    row
-                                                                        .submission
-                                                                        .file_size,
-                                                                )}
-                                                                )
-                                                            </a>
-                                                        </Button>
-                                                    )}
-                                                    {row.submission
-                                                        .external_url && (
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            asChild
-                                                        >
-                                                            <a
-                                                                href={
-                                                                    row
-                                                                        .submission
-                                                                        .external_url
+                                                                        .answer_text
                                                                 }
-                                                                target="_blank"
-                                                                rel="noreferrer"
-                                                            >
-                                                                <ExternalLink className="mr-2 size-3.5" />
-                                                                Buka Tautan
-                                                                Jawaban
-                                                            </a>
-                                                        </Button>
-                                                    )}
-                                                </div>
-                                                {row.submission.feedback && (
-                                                    <div className="text-xs text-muted-foreground">
-                                                        <strong>
-                                                            Feedback Guru:
-                                                        </strong>{' '}
-                                                        {
-                                                            row.submission
-                                                                .feedback
-                                                        }
+                                                            </p>
+                                                        )}
+                                                        <div className="flex flex-wrap gap-2">
+                                                            {row.submission
+                                                                .file_name && (
+                                                                <Button
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    asChild
+                                                                >
+                                                                    <a
+                                                                        href={submissionsRoutes.download.url(
+                                                                            row
+                                                                                .submission
+                                                                                .id,
+                                                                        )}
+                                                                    >
+                                                                        <Download className="mr-2 size-3.5" />
+                                                                        {
+                                                                            row
+                                                                                .submission
+                                                                                .file_name
+                                                                        }{' '}
+                                                                        (
+                                                                        {formatFileSize(
+                                                                            row
+                                                                                .submission
+                                                                                .file_size,
+                                                                        )}
+                                                                        )
+                                                                    </a>
+                                                                </Button>
+                                                            )}
+                                                            {row.submission
+                                                                .external_url && (
+                                                                <Button
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    asChild
+                                                                >
+                                                                    <a
+                                                                        href={
+                                                                            row
+                                                                                .submission
+                                                                                .external_url
+                                                                        }
+                                                                        target="_blank"
+                                                                        rel="noreferrer"
+                                                                    >
+                                                                        <ExternalLink className="mr-2 size-3.5" />
+                                                                        Buka
+                                                                        Tautan
+                                                                        Jawaban
+                                                                    </a>
+                                                                </Button>
+                                                            )}
+                                                        </div>
+                                                        {row.submission
+                                                            .feedback && (
+                                                            <div className="text-xs text-muted-foreground">
+                                                                <strong>
+                                                                    Feedback
+                                                                    Guru:
+                                                                </strong>{' '}
+                                                                {
+                                                                    row
+                                                                        .submission
+                                                                        .feedback
+                                                                }
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 )}
                                             </div>
-                                        )}
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
+                                )}
+                            </>
                         )}
                     </CardContent>
                 </Card>
