@@ -392,26 +392,37 @@ export default function TeacherAttendanceRecap({
                                                     </td>
                                                     <td
                                                         className={`border px-1 py-1.5 text-center font-semibold ${
-                                                            row.totals.absent >= 5
+                                                            row.totals.absent >=
+                                                            5
                                                                 ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200'
-                                                                : row.totals.absent >= 3
+                                                                : row.totals
+                                                                        .absent >=
+                                                                    3
                                                                   ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200'
                                                                   : ''
                                                         }`}
                                                     >
-                                                        {row.totals.absent >= 5 ? (
+                                                        {row.totals.absent >=
+                                                        5 ? (
                                                             <span
                                                                 className="inline-flex min-w-6 items-center justify-center rounded-full border border-rose-300 bg-rose-200 px-1.5 py-0.5 text-[11px] font-bold text-rose-800 dark:border-rose-700 dark:bg-rose-900 dark:text-rose-200"
                                                                 title="Alpha ≥ 5 — perlu tindak lanjut BK"
                                                             >
-                                                                {row.totals.absent}
+                                                                {
+                                                                    row.totals
+                                                                        .absent
+                                                                }
                                                             </span>
-                                                        ) : row.totals.absent >= 3 ? (
+                                                        ) : row.totals.absent >=
+                                                          3 ? (
                                                             <span
                                                                 className="inline-flex min-w-6 items-center justify-center rounded-full border border-amber-300 bg-amber-200 px-1.5 py-0.5 text-[11px] font-bold text-amber-800 dark:border-amber-700 dark:bg-amber-900 dark:text-amber-200"
                                                                 title="Alpha ≥ 3 — perhatian wali kelas"
                                                             >
-                                                                {row.totals.absent}
+                                                                {
+                                                                    row.totals
+                                                                        .absent
+                                                                }
                                                             </span>
                                                         ) : (
                                                             row.totals.absent

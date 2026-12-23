@@ -317,10 +317,10 @@ export default function Welcome() {
                                     Portal Absensi &amp; Akademik Sekolah
                                     <br />
                                     <br />
-                                    <strong>Alamat:</strong> Jl. Sungai Raya Dalam
-                                    No. 16 B, Komp. Mitra Utama III, Pontianak
-                                    Tenggara, Kota Pontianak, Kalimantan Barat
-                                    78125
+                                    <strong>Alamat:</strong> Jl. Sungai Raya
+                                    Dalam No. 16 B, Komp. Mitra Utama III,
+                                    Pontianak Tenggara, Kota Pontianak,
+                                    Kalimantan Barat 78125
                                     <br />
                                     <strong>Telepon:</strong> (0561) 8110048
                                     <br />
