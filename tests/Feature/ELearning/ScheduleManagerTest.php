@@ -215,15 +215,6 @@ class ScheduleManagerTest extends TestCase
         $this->assertDatabaseCount('classrooms', 1);
     }
 
-    public function test_schedule_manager_cannot_access_quiz_features(): void
-    {
-        $manager = User::factory()->scheduleManager()->create();
-
-        $this->actingAs($manager)
-            ->get(route('teacher.quizzes.index'))
-            ->assertForbidden();
-    }
-
     public function test_schedule_manager_can_filter_schedule_by_teacher(): void
     {
         $manager = User::factory()->scheduleManager()->create();

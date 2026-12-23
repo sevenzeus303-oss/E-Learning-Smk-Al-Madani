@@ -3,7 +3,6 @@
 namespace Tests\Feature\ELearning;
 
 use App\Enums\AttendanceStatus;
-use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
 use App\Models\Classroom;
 use App\Models\User;
@@ -17,20 +16,20 @@ class AttendanceTest extends TestCase
     public function test_teacher_can_create_session_and_mark_student_attendance(): void
     {
         $teacher = User::factory()->teacher()->create();
-        $student1 = User::factory()->student()->create();
-        $student2 = User::factory()->student()->create();
+        $student1 = User::factory()->student()->create(['identity_number' => '261001']);
+        $student2 = User::factory()->student()->create(['identity_number' => '261002']);
 
         $classroom = Classroom::create([
             'teacher_id' => $teacher->id,
-            'name' => 'Biologi X-A',
-            'class_code' => '10A',
+            'name' => 'Biologi',
+            'class_code' => '10-RPL',
             'code' => 'BIO10A',
         ]);
         $classroom->students()->attach([$student1->id, $student2->id]);
 
         $createResponse = $this->actingAs($teacher)->post(route('teacher.attendance.store'), [
             'class_code' => $classroom->class_code,
-            'title' => 'Pertemuan 1',
+            'title' => 'Presensi Harian',
             'session_date' => now()->toDateString(),
             'is_open' => true,
         ]);
@@ -62,30 +61,33 @@ class AttendanceTest extends TestCase
         ]);
     }
 
-    public function test_enrolled_student_can_check_in_when_session_is_open(): void
+    public function test_teacher_can_scan_student_nis_barcode_to_record_present(): void
     {
         $teacher = User::factory()->teacher()->create();
-        $student = User::factory()->student()->create();
+        $student = User::factory()->student()->create([
+            'name' => 'ADIA CETTA RAIHANAH',
+            'identity_number' => '261755',
+        ]);
 
         $classroom = Classroom::create([
             'teacher_id' => $teacher->id,
-            'name' => 'Sejarah XI-B',
-            'class_code' => '11B',
-            'code' => 'SEJ11B',
+            'name' => 'DDPK',
+            'class_code' => '10-RPL',
+            'code' => 'DDPK10RPL',
         ]);
         $classroom->students()->attach($student->id);
 
         $session = AttendanceSession::create([
             'classroom_id' => $classroom->id,
-            'class_code' => $classroom->class_code,
+            'class_code' => '10-RPL',
             'teacher_id' => $teacher->id,
-            'title' => 'Pertemuan 2',
+            'title' => 'Presensi Barcode 10-RPL',
             'session_date' => now()->toDateString(),
             'is_open' => true,
         ]);
 
-        $response = $this->actingAs($student)->post(route('student.attendance.check-in', $session), [
-            'status' => AttendanceStatus::Present->value,
+        $response = $this->actingAs($teacher)->post(route('teacher.attendance.scan', $session), [
+            'nis' => ' 261755 ',
         ]);
 
         $response->assertSessionHasNoErrors();
@@ -93,88 +95,100 @@ class AttendanceTest extends TestCase
             'attendance_session_id' => $session->id,
             'student_id' => $student->id,
             'status' => AttendanceStatus::Present->value,
-            'marked_by' => 'student',
+            'marked_by' => 'teacher',
+            'marked_by_user_id' => $teacher->id,
         ]);
+
+        // Re-scanning the same student barcode remains idempotent.
+        $this->actingAs($teacher)
+            ->post(route('teacher.attendance.scan', $session), ['nis' => '261755'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('attendance_records', 1);
     }
 
-    public function test_student_cannot_check_in_when_session_is_closed_or_not_enrolled(): void
+    public function test_teacher_cannot_scan_outsider_nis_or_into_closed_session(): void
     {
         $teacher = User::factory()->teacher()->create();
-        $enrolledStudent = User::factory()->student()->create();
-        $outsider = User::factory()->student()->create();
+        $enrolledStudent = User::factory()->student()->create(['identity_number' => '261755']);
+        $otherClassStudent = User::factory()->student()->create(['identity_number' => '261999']);
 
         $classroom = Classroom::create([
             'teacher_id' => $teacher->id,
-            'name' => 'Geografi X',
-            'class_code' => '10A',
-            'code' => 'GEO10A',
+            'name' => 'DDPK',
+            'class_code' => '10-RPL',
+            'code' => 'DDPK10A',
         ]);
         $classroom->students()->attach($enrolledStudent->id);
 
         $session = AttendanceSession::create([
             'classroom_id' => $classroom->id,
-            'class_code' => $classroom->class_code,
+            'class_code' => '10-RPL',
             'teacher_id' => $teacher->id,
-            'title' => 'Pertemuan 3',
+            'title' => 'Presensi Barcode',
             'session_date' => now()->toDateString(),
-            'is_open' => false,
+            'is_open' => true,
         ]);
 
-        $this->actingAs($enrolledStudent)
-            ->post(route('student.attendance.check-in', $session), [
-                'status' => AttendanceStatus::Present->value,
+        // Outsider NIS is rejected
+        $this->actingAs($teacher)
+            ->post(route('teacher.attendance.scan', $session), [
+                'nis' => $otherClassStudent->identity_number,
             ])
-            ->assertSessionHasErrors('status');
+            ->assertSessionHasErrors('nis');
 
-        $this->actingAs($outsider)
-            ->post(route('student.attendance.check-in', $session), [
-                'status' => AttendanceStatus::Present->value,
+        // Closed session rejects scans
+        $session->update(['is_open' => false]);
+
+        $this->actingAs($teacher)
+            ->post(route('teacher.attendance.scan', $session), [
+                'nis' => $enrolledStudent->identity_number,
             ])
-            ->assertForbidden();
+            ->assertSessionHasErrors('nis');
+
+        $this->assertDatabaseCount('attendance_records', 0);
     }
 
-    public function test_student_cannot_overwrite_attendance_already_marked_by_teacher(): void
+    public function test_students_cannot_self_check_in_or_use_teacher_scanner(): void
     {
         $teacher = User::factory()->teacher()->create();
-        $student = User::factory()->student()->create();
+        $student = User::factory()->student()->create(['identity_number' => '261755']);
 
         $classroom = Classroom::create([
             'teacher_id' => $teacher->id,
-            'name' => 'Ekonomi XI',
-            'class_code' => '11A',
-            'code' => 'EKO11A',
+            'name' => 'DDPK',
+            'class_code' => '10-RPL',
+            'code' => 'DDPK10B',
         ]);
         $classroom->students()->attach($student->id);
 
         $session = AttendanceSession::create([
             'classroom_id' => $classroom->id,
-            'class_code' => $classroom->class_code,
+            'class_code' => '10-RPL',
             'teacher_id' => $teacher->id,
-            'title' => 'Pertemuan 4',
+            'title' => 'Presensi Barcode',
             'session_date' => now()->toDateString(),
             'is_open' => true,
         ]);
 
-        AttendanceRecord::create([
-            'attendance_session_id' => $session->id,
-            'student_id' => $student->id,
-            'status' => AttendanceStatus::Absent,
-            'marked_by' => 'teacher',
-            'marked_by_user_id' => $teacher->id,
-            'checked_in_at' => now(),
-        ]);
-
+        // Student self check-in route no longer exists
         $this->actingAs($student)
-            ->post(route('student.attendance.check-in', $session), [
+            ->post("/student/attendance/{$session->id}/check-in", [
                 'status' => AttendanceStatus::Present->value,
             ])
-            ->assertSessionHasErrors('status');
+            ->assertNotFound();
 
-        $this->assertDatabaseHas('attendance_records', [
-            'attendance_session_id' => $session->id,
-            'student_id' => $student->id,
-            'status' => AttendanceStatus::Absent->value,
-        ]);
+        // Student cannot call teacher barcode scan endpoint
+        $this->actingAs($student)
+            ->post(route('teacher.attendance.scan', $session), [
+                'nis' => '261755',
+            ])
+            ->assertForbidden();
+
+        // Student can still view their NIS barcode & read-only attendance history page
+        $this->actingAs($student)
+            ->get(route('student.attendance.index'))
+            ->assertOk();
     }
 
     public function test_only_one_teacher_can_create_the_daily_session_for_a_class(): void

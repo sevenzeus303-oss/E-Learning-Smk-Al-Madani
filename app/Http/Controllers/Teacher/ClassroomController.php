@@ -51,8 +51,6 @@ class ClassroomController extends Controller
                 'students',
                 'attendanceSessions',
                 'attendanceSessions as open_sessions_count' => fn ($q) => $q->where('is_open', true),
-                'assignments',
-                'quizzes',
             ])
             ->latest()
             ->get();

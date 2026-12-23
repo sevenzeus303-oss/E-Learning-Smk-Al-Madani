@@ -41,7 +41,7 @@ export function AppSidebarHeader(_props: {
                     </div>
                     <div className="mt-0.5 flex items-center gap-1.5 text-xs font-bold text-slate-800 sm:text-sm dark:text-white">
                         <span className="size-2 rounded-full bg-emerald-500" />
-                        <span>SMK Al-Madani</span>
+                        <span>SMKS Al-Madani</span>
                     </div>
                 </div>
             </div>

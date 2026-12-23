@@ -81,7 +81,7 @@ class ClassroomTest extends TestCase
 
         $this->actingAs($student)
             ->post('/student/classrooms/join', ['code' => 'INVALID'])
-            ->assertMethodNotAllowed();
+            ->assertNotFound();
     }
 
     public function test_teacher_cannot_view_another_teachers_classroom(): void

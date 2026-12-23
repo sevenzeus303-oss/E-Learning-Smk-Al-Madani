@@ -37,12 +37,12 @@ export default function AuthSimpleLayout({
                     </Link>
 
                     <h2 className="mb-2 text-5xl font-bold tracking-tight">
-                        E-Learning SMK Al-Madani
+                        Absensi SMKS Al-Madani
                     </h2>
                     <p className="text-lg leading-snug font-semibold text-white/90">
-                        E-Learning Resmi
+                        Sistem Presensi Barcode Resmi
                         <br />
-                        SMK Al-Madani
+                        SMKS Al-Madani
                     </p>
                     <p className="mt-3 text-sm text-white/70">
                         {todayFormatted}
@@ -50,13 +50,13 @@ export default function AuthSimpleLayout({
 
                     <div className="mt-6 flex flex-wrap gap-2">
                         <span className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium">
-                            📚 E-Learning
+                            📷 Scan Barcode NIS
                         </span>
                         <span className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium">
-                            ✅ Absensi Online
+                            📅 Jadwal Terpadu
                         </span>
                         <span className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium">
-                            📝 Tugas Pertemuan
+                            📊 Rekap Kehadiran
                         </span>
                     </div>
                 </div>
@@ -70,12 +70,12 @@ export default function AuthSimpleLayout({
                         >
                             <img
                                 src="/logo-smk-al-madani.png"
-                                alt="Logo SMK Al-Madani"
+                                alt="Logo SMKS Al-Madani"
                                 className="size-16 object-contain drop-shadow-sm"
                             />
                         </Link>
                         <span className="text-xs font-bold tracking-wider text-[#47b2e4] uppercase">
-                            SMK Al-Madani
+                            SMKS Al-Madani
                         </span>
                         <h1 className="mt-1 text-xl font-bold text-[#37517e] dark:text-white">
                             {title}
@@ -90,7 +90,7 @@ export default function AuthSimpleLayout({
                     {children}
 
                     <p className="mt-6 text-center text-xs text-slate-400">
-                        © {new Date().getFullYear()} SMK Al-Madani
+                        © {new Date().getFullYear()} SMKS Al-Madani
                     </p>
                 </div>
             </div>

@@ -23,7 +23,7 @@ export default function Login({
 }: Props) {
     return (
         <>
-            <Head title="Masuk | E-Learning SMK Al-Madani" />
+            <Head title="Masuk | Sistem Absensi SMKS Al-Madani" />
 
             <Form
                 {...store.form()}
@@ -151,6 +151,6 @@ export default function Login({
 }
 
 Login.layout = {
-    title: 'Masuk Portal E-Learning',
-    description: 'Silakan masuk ke akun E-Learning SMK Al-Madani',
+    title: 'Masuk Portal Absensi',
+    description: 'Silakan masuk ke akun Sistem Absensi SMKS Al-Madani',
 };

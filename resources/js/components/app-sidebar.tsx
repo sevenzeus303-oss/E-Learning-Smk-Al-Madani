@@ -1,25 +1,14 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     CalendarDays,
-    ChevronDown,
-    ClipboardCheck,
-    FileQuestion,
-    FileText,
+    FileSpreadsheet,
     LayoutGrid,
     LogOut,
+    ScanBarcode,
     User as UserIcon,
     UserCog,
 } from 'lucide-react';
-import { useState } from 'react';
 import AppLogo from '@/components/app-logo';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import {
     Sidebar,
     SidebarContent,
@@ -33,13 +22,11 @@ import {
 } from '@/components/ui/tooltip';
 import { dashboard, logout } from '@/routes';
 import profil from '@/routes/profil';
+import studentAttendance from '@/routes/student/attendance';
 import studentClassrooms from '@/routes/student/classrooms';
-import studentQuizzes from '@/routes/student/quizzes';
 import teacherAccounts from '@/routes/teacher/accounts';
-import teacherAssignments from '@/routes/teacher/assignments';
-import teacherClassrooms from '@/routes/teacher/classrooms';
 import teacherAttendance from '@/routes/teacher/attendance';
-import teacherQuizzes from '@/routes/teacher/quizzes';
+import teacherClassrooms from '@/routes/teacher/classrooms';
 
 export function AppSidebar() {
     const page = usePage();
@@ -50,42 +37,31 @@ export function AppSidebar() {
         isTeacher && Boolean(auth.user?.is_attendance_coordinator);
     const isScheduleManager =
         isTeacher && Boolean(auth.user?.is_schedule_manager);
+    const canRecap =
+        isTeacher && (isCoordinator || Boolean(auth.user?.homeroom_class_code));
     const { state } = useSidebar();
     const isCollapsed = state === 'collapsed';
 
     const jadwalHref = isTeacher
         ? teacherClassrooms.index.url()
         : studentClassrooms.index.url();
-    const kuisHref = isTeacher
-        ? teacherQuizzes.index.url()
-        : studentQuizzes.index.url();
+    const attendanceHref = isTeacher
+        ? teacherAttendance.index.url()
+        : studentAttendance.index.url();
 
     const isDashboardActive = currentUrl.startsWith('/dashboard');
     const isProfilActive =
         currentUrl.startsWith('/profil') || currentUrl.startsWith('/settings');
     const isAccountsActive = currentUrl.startsWith('/teacher/accounts');
-    const isScheduleActive = currentUrl.startsWith('/teacher/classrooms');
-    const isClassroomsActive =
+    const isJadwalActive =
         currentUrl.startsWith('/teacher/classrooms') ||
-        currentUrl.startsWith('/student/classrooms');
-    const isAssignmentsActive = currentUrl.startsWith('/teacher/assignments');
-    const isAttendanceActive = currentUrl.startsWith('/teacher/attendance');
-    const isKuisActive =
-        currentUrl.startsWith('/student/quizzes') ||
-        currentUrl.startsWith('/teacher/quizzes');
-    const isJadwalSubActive =
-        !isKuisActive &&
-        (currentUrl.startsWith('/student/classrooms') ||
-            currentUrl.startsWith('/student/attendance') ||
-            currentUrl.startsWith('/student/assignments') ||
-            currentUrl.startsWith('/student/materials') ||
-            currentUrl.startsWith('/teacher/classrooms') ||
-            currentUrl.startsWith('/teacher/attendance') ||
-            currentUrl.startsWith('/teacher/assignments') ||
-            currentUrl.startsWith('/teacher/materials'));
-    const isJadwalGroupActive = isJadwalSubActive || isKuisActive;
-
-    const [jadwalOpen, setJadwalOpen] = useState<boolean>(true);
+        currentUrl.startsWith('/student/classrooms') ||
+        currentUrl.startsWith('/student/schedule');
+    const isRecapActive = currentUrl.startsWith('/teacher/attendance/recap');
+    const isAttendanceActive =
+        !isRecapActive &&
+        (currentUrl.startsWith('/teacher/attendance') ||
+            currentUrl.startsWith('/student/attendance'));
 
     const handleLogout = () => {
         router.post(logout.url());
@@ -171,21 +147,21 @@ export function AppSidebar() {
                         )}
                     </Tooltip>
 
-                    {/* 3. Jadwal Mapel */}
-                    {isScheduleManager ? (
+                    {/* 3. Jadwal Pelajaran (Semua kecuali Koordinator murni) */}
+                    {!isCoordinator && (
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Link
                                     href={jadwalHref}
                                     className={`flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1 ${
-                                        isScheduleActive
+                                        isJadwalActive
                                             ? 'bg-[#eef4ff] font-semibold text-[#1e40af] group-data-[collapsible=icon]:bg-transparent dark:bg-blue-950/60 dark:text-blue-300'
                                             : 'font-medium text-slate-600 hover:bg-slate-100 group-data-[collapsible=icon]:hover:bg-transparent dark:text-slate-300 dark:hover:bg-slate-800'
                                     }`}
                                 >
                                     <span
                                         className={`flex size-9 shrink-0 items-center justify-center rounded-xl transition ${
-                                            isScheduleActive
+                                            isJadwalActive
                                                 ? 'bg-[#1e40af] text-white shadow-sm'
                                                 : 'border border-slate-200 bg-slate-50/70 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                                         }`}
@@ -193,21 +169,24 @@ export function AppSidebar() {
                                         <CalendarDays className="size-4" />
                                     </span>
                                     <span className="truncate group-data-[collapsible=icon]:hidden">
-                                        Jadwal Mata Pelajaran
+                                        Jadwal Pelajaran
                                     </span>
                                 </Link>
                             </TooltipTrigger>
                             {isCollapsed && (
                                 <TooltipContent side="right">
-                                    Jadwal Mata Pelajaran
+                                    Jadwal Pelajaran
                                 </TooltipContent>
                             )}
                         </Tooltip>
-                    ) : isCoordinator ? (
+                    )}
+
+                    {/* 4. Absensi Barcode (Guru selain Pengelola Jadwal murni, serta seluruh Siswa) */}
+                    {!isScheduleManager && (
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Link
-                                    href={teacherAttendance.index()}
+                                    href={attendanceHref}
                                     className={`flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1 ${
                                         isAttendanceActive
                                             ? 'bg-[#eef4ff] font-semibold text-[#1e40af] group-data-[collapsible=icon]:bg-transparent dark:bg-blue-950/60 dark:text-blue-300'
@@ -221,214 +200,60 @@ export function AppSidebar() {
                                                 : 'border border-slate-200 bg-slate-50/70 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                                         }`}
                                     >
-                                        <ClipboardCheck className="size-4" />
+                                        <ScanBarcode className="size-4" />
                                     </span>
                                     <span className="truncate group-data-[collapsible=icon]:hidden">
-                                        Absensi Siswa
+                                        {isTeacher
+                                            ? 'Scan & Absensi'
+                                            : 'Barcode & Absensi'}
                                     </span>
                                 </Link>
                             </TooltipTrigger>
                             {isCollapsed && (
                                 <TooltipContent side="right">
-                                    Absensi Siswa
+                                    {isTeacher
+                                        ? 'Scan & Absensi'
+                                        : 'Barcode & Absensi'}
                                 </TooltipContent>
                             )}
                         </Tooltip>
-                    ) : isCollapsed ? (
-                        <DropdownMenu>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <DropdownMenuTrigger asChild>
-                                        <button
-                                            type="button"
-                                            className="flex w-full items-center justify-center p-1"
-                                        >
-                                            <span
-                                                className={`flex size-9 shrink-0 items-center justify-center rounded-xl transition ${
-                                                    isJadwalGroupActive
-                                                        ? 'bg-[#1e40af] text-white shadow-sm'
-                                                        : 'border border-slate-200 bg-slate-50/70 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                                                }`}
-                                            >
-                                                <CalendarDays className="size-4" />
-                                            </span>
-                                        </button>
-                                    </DropdownMenuTrigger>
-                                </TooltipTrigger>
-                                <TooltipContent side="right">
-                                    Jadwal Mapel
-                                </TooltipContent>
-                            </Tooltip>
-                            <DropdownMenuContent
-                                side="right"
-                                align="start"
-                                className="w-52"
-                            >
-                                <DropdownMenuLabel className="text-xs text-slate-400">
-                                    Jadwal Mapel
-                                </DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem asChild>
-                                    <Link
-                                        href={jadwalHref}
-                                        className="cursor-pointer"
-                                    >
-                                        <CalendarDays className="mr-2 size-4 text-[#1e40af]" />
-                                        Jadwal Mata Pelajaran
-                                    </Link>
-                                </DropdownMenuItem>
-                                {isTeacher && !isScheduleManager && (
-                                    <DropdownMenuItem asChild>
-                                        <Link
-                                            href={teacherAssignments.index()}
-                                            className="cursor-pointer"
-                                        >
-                                            <FileText className="mr-2 size-4 text-amber-600" />
-                                            Tugas
-                                        </Link>
-                                    </DropdownMenuItem>
-                                )}
-                                {!isCoordinator && !isScheduleManager && (
-                                    <DropdownMenuItem asChild>
-                                        <Link
-                                            href={kuisHref}
-                                            className="cursor-pointer"
-                                        >
-                                            <FileQuestion className="mr-2 size-4 text-emerald-600" />
-                                            Kuis
-                                        </Link>
-                                    </DropdownMenuItem>
-                                )}
-                                {isTeacher && !isScheduleManager && (
-                                    <DropdownMenuItem asChild>
-                                        <Link
-                                            href={teacherAttendance.index()}
-                                            className="cursor-pointer"
-                                        >
-                                            <ClipboardCheck className="mr-2 size-4 text-sky-600" />
-                                            Absensi Siswa
-                                        </Link>
-                                    </DropdownMenuItem>
-                                )}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    ) : (
-                        <div>
-                            <button
-                                type="button"
-                                onClick={() => setJadwalOpen((v) => !v)}
-                                className={`flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-sm transition ${
-                                    isJadwalGroupActive
-                                        ? 'bg-[#eef4ff] font-semibold text-[#1e40af] dark:bg-blue-950/60 dark:text-blue-300'
-                                        : 'font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                                }`}
-                            >
-                                <span className="flex items-center gap-3 truncate">
-                                    <span
-                                        className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${
-                                            isJadwalGroupActive
-                                                ? 'bg-[#1e40af] text-white shadow-sm'
-                                                : 'border border-slate-200 bg-slate-50/70 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                                        }`}
-                                    >
-                                        <CalendarDays className="size-4" />
-                                    </span>
-                                    <span className="truncate text-left leading-tight">
-                                        Jadwal Mapel
-                                    </span>
-                                </span>
-                                <ChevronDown
-                                    className={`size-4 shrink-0 text-slate-400 transition-transform ${
-                                        jadwalOpen ? 'rotate-180' : ''
-                                    }`}
-                                />
-                            </button>
-
-                            {jadwalOpen && (
-                                <div className="mt-1.5 ml-7 space-y-1 border-l border-slate-200 pl-4 dark:border-slate-700">
-                                    <Link
-                                        href={jadwalHref}
-                                        className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition ${
-                                            isClassroomsActive
-                                                ? 'font-semibold text-[#1e40af] dark:text-blue-400'
-                                                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                                        }`}
-                                    >
-                                        <span
-                                            className={`size-1.5 rounded-full ${
-                                                isClassroomsActive
-                                                    ? 'bg-[#1e40af]'
-                                                    : 'bg-slate-300'
-                                            }`}
-                                        />
-                                        <span>Jadwal Mata Pelajaran</span>
-                                    </Link>
-                                    {isTeacher && !isScheduleManager && (
-                                        <Link
-                                            href={teacherAssignments.index()}
-                                            className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition ${
-                                                isAssignmentsActive
-                                                    ? 'font-semibold text-[#1e40af] dark:text-blue-400'
-                                                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                                            }`}
-                                        >
-                                            <span
-                                                className={`size-1.5 rounded-full ${
-                                                    isAssignmentsActive
-                                                        ? 'bg-[#1e40af]'
-                                                        : 'bg-slate-300'
-                                                }`}
-                                            />
-                                            <span>Tugas</span>
-                                        </Link>
-                                    )}
-                                    {!isCoordinator && !isScheduleManager && (
-                                        <Link
-                                            href={kuisHref}
-                                            className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition ${
-                                                isKuisActive
-                                                    ? 'font-semibold text-[#1e40af] dark:text-blue-400'
-                                                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                                            }`}
-                                        >
-                                            <span
-                                                className={`size-1.5 rounded-full ${
-                                                    isKuisActive
-                                                        ? 'bg-[#1e40af]'
-                                                        : 'bg-slate-300'
-                                                }`}
-                                            />
-                                            <span>Kuis</span>
-                                        </Link>
-                                    )}
-                                    {isTeacher && !isScheduleManager && (
-                                        <Link
-                                            href={teacherAttendance.index()}
-                                            className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition ${
-                                                currentUrl.startsWith(
-                                                    '/teacher/attendance',
-                                                )
-                                                    ? 'font-semibold text-[#1e40af] dark:text-blue-400'
-                                                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                                            }`}
-                                        >
-                                            <span
-                                                className={`size-1.5 rounded-full ${
-                                                    currentUrl.startsWith(
-                                                        '/teacher/attendance',
-                                                    )
-                                                        ? 'bg-[#1e40af]'
-                                                        : 'bg-slate-300'
-                                                }`}
-                                            />
-                                            <span>Absensi Siswa</span>
-                                        </Link>
-                                    )}
-                                </div>
-                            )}
-                        </div>
                     )}
 
+                    {/* 5. Rekap Absensi Semester (Koordinator Absensi & Wali Kelas) */}
+                    {canRecap && (
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Link
+                                    href={teacherAttendance.recap()}
+                                    className={`flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1 ${
+                                        isRecapActive
+                                            ? 'bg-[#eef4ff] font-semibold text-[#1e40af] group-data-[collapsible=icon]:bg-transparent dark:bg-blue-950/60 dark:text-blue-300'
+                                            : 'font-medium text-slate-600 hover:bg-slate-100 group-data-[collapsible=icon]:hover:bg-transparent dark:text-slate-300 dark:hover:bg-slate-800'
+                                    }`}
+                                >
+                                    <span
+                                        className={`flex size-9 shrink-0 items-center justify-center rounded-xl transition ${
+                                            isRecapActive
+                                                ? 'bg-[#1e40af] text-white shadow-sm'
+                                                : 'border border-slate-200 bg-slate-50/70 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                                        }`}
+                                    >
+                                        <FileSpreadsheet className="size-4" />
+                                    </span>
+                                    <span className="truncate group-data-[collapsible=icon]:hidden">
+                                        Rekap Absensi
+                                    </span>
+                                </Link>
+                            </TooltipTrigger>
+                            {isCollapsed && (
+                                <TooltipContent side="right">
+                                    Rekap Absensi
+                                </TooltipContent>
+                            )}
+                        </Tooltip>
+                    )}
+
+                    {/* 5. Kelola Akun (Khusus Pengelola Jadwal / Admin) */}
                     {isScheduleManager && (
                         <Tooltip>
                             <TooltipTrigger asChild>

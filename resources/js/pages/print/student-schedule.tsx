@@ -43,7 +43,7 @@ export default function StudentSchedulePrint({
 }: Props) {
     return (
         <>
-            <Head title="Cetak Jadwal Pelajaran | E-Learning SMK Al-Madani" />
+            <Head title="Cetak Jadwal Pelajaran | Sistem Absensi SMKS Al-Madani" />
 
             <style>{`
                 @page {
@@ -92,7 +92,7 @@ export default function StudentSchedulePrint({
                 <div className="print-sheet mx-auto max-w-[210mm] bg-white p-8 text-black shadow-sm print:max-w-none print:p-0 print:shadow-none">
                     <header className="border-b-2 border-slate-800 pb-3 text-center">
                         <h1 className="text-lg font-extrabold tracking-wide uppercase">
-                            SMK Al-Madani
+                            SMKS Al-Madani
                         </h1>
                         <h2 className="mt-0.5 text-base font-bold uppercase">
                             Jadwal Pelajaran
@@ -218,7 +218,7 @@ export default function StudentSchedulePrint({
 
                     <footer className="mt-8 flex flex-wrap items-start justify-between gap-6 text-xs">
                         <div className="text-slate-500">
-                            Dicetak dari E-Learning SMK Al-Madani
+                            Dicetak dari Sistem Absensi SMKS Al-Madani
                         </div>
                         <div className="min-w-56 text-center">
                             <div>Pontianak, {printedAt}</div>

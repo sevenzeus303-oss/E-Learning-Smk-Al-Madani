@@ -105,7 +105,7 @@ export default function TeacherAttendanceRecap({
 
     return (
         <>
-            <Head title="Rekap Absensi Semester | SMK Al-Madani" />
+            <Head title="Rekap Absensi Semester | SMKS Al-Madani" />
             <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
@@ -228,6 +228,16 @@ export default function TeacherAttendanceRecap({
                         </CardTitle>
                         <CardDescription>
                             {rows.length} siswa • S = Sakit, I = Izin, A = Alpha
+                            <span className="ml-2 inline-flex items-center gap-1.5">
+                                <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                                    <span className="size-1.5 rounded-full bg-amber-500" />
+                                    Alpha ≥ 3
+                                </span>
+                                <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-800 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                                    <span className="size-1.5 rounded-full bg-rose-500" />
+                                    Alpha ≥ 5 (tindak lanjut BK)
+                                </span>
+                            </span>
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -380,8 +390,32 @@ export default function TeacherAttendanceRecap({
                                                     <td className="border px-1 py-1.5 text-center font-semibold">
                                                         {row.totals.excused}
                                                     </td>
-                                                    <td className="border px-1 py-1.5 text-center font-semibold">
-                                                        {row.totals.absent}
+                                                    <td
+                                                        className={`border px-1 py-1.5 text-center font-semibold ${
+                                                            row.totals.absent >= 5
+                                                                ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200'
+                                                                : row.totals.absent >= 3
+                                                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200'
+                                                                  : ''
+                                                        }`}
+                                                    >
+                                                        {row.totals.absent >= 5 ? (
+                                                            <span
+                                                                className="inline-flex min-w-6 items-center justify-center rounded-full border border-rose-300 bg-rose-200 px-1.5 py-0.5 text-[11px] font-bold text-rose-800 dark:border-rose-700 dark:bg-rose-900 dark:text-rose-200"
+                                                                title="Alpha ≥ 5 — perlu tindak lanjut BK"
+                                                            >
+                                                                {row.totals.absent}
+                                                            </span>
+                                                        ) : row.totals.absent >= 3 ? (
+                                                            <span
+                                                                className="inline-flex min-w-6 items-center justify-center rounded-full border border-amber-300 bg-amber-200 px-1.5 py-0.5 text-[11px] font-bold text-amber-800 dark:border-amber-700 dark:bg-amber-900 dark:text-amber-200"
+                                                                title="Alpha ≥ 3 — perhatian wali kelas"
+                                                            >
+                                                                {row.totals.absent}
+                                                            </span>
+                                                        ) : (
+                                                            row.totals.absent
+                                                        )}
                                                     </td>
                                                 </tr>
                                             ))}

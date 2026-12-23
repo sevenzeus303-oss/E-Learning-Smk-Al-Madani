@@ -126,12 +126,4 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return $this->hasMany(AttendanceRecord::class, 'student_id');
     }
-
-    /**
-     * @return HasMany<AssignmentSubmission, $this>
-     */
-    public function assignmentSubmissions(): HasMany
-    {
-        return $this->hasMany(AssignmentSubmission::class, 'student_id');
-    }
 }

@@ -217,19 +217,6 @@ class AttendanceCoordinatorTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_coordinator_cannot_access_quiz_features(): void
-    {
-        $coordinator = User::factory()->attendanceCoordinator()->create();
-
-        $this->actingAs($coordinator)
-            ->get(route('teacher.quizzes.index'))
-            ->assertForbidden();
-
-        $this->actingAs($coordinator)
-            ->get(route('teacher.quizzes.create'))
-            ->assertForbidden();
-    }
-
     public function test_coordinator_cannot_create_classroom_schedule(): void
     {
         $coordinator = User::factory()->attendanceCoordinator()->create();

@@ -1,5 +1,10 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ClipboardCheck, FileSpreadsheet, Plus } from 'lucide-react';
+import {
+    ClipboardCheck,
+    FileSpreadsheet,
+    Plus,
+    ScanBarcode,
+} from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -79,9 +84,9 @@ export default function TeacherAttendanceIndex({
                             Absensi Siswa
                         </h1>
                         <p className="text-sm text-muted-foreground">
-                            Buat absensi harian kelas dan kelola daftar
-                            kehadiran siswa. Satu kelas cukup diabsen sekali per
-                            hari.
+                            Buat sesi absensi harian kelas lalu scan barcode NIS
+                            siswa menggunakan kamera. Satu kelas cukup diabsen
+                            sekali per hari.
                         </p>
                     </div>
 
@@ -167,7 +172,7 @@ export default function TeacherAttendanceIndex({
                                                         e.target.value,
                                                     )
                                                 }
-                                                placeholder="Contoh: Pertemuan 3 - Bab Persamaan Kuadrat"
+                                                placeholder="Contoh: Absensi Harian Kelas 10-RPL"
                                             />
                                             <InputError
                                                 message={errors.title}
@@ -334,8 +339,7 @@ export default function TeacherAttendanceIndex({
                                         siswa
                                     </div>
                                     <Button
-                                        variant="outline"
-                                        className="w-full"
+                                        className="w-full bg-[#1e40af] text-white hover:bg-[#1e3a8a]"
                                         asChild
                                     >
                                         <Link
@@ -343,7 +347,8 @@ export default function TeacherAttendanceIndex({
                                                 session.id,
                                             )}
                                         >
-                                            Kelola Absensi Siswa
+                                            <ScanBarcode className="mr-2 size-4" />
+                                            Scan Barcode & Kelola Absensi
                                         </Link>
                                     </Button>
                                 </CardContent>

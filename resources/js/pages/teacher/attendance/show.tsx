@@ -1,12 +1,16 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
+    AlertCircle,
     CheckCheck,
+    CheckCircle2,
     FileSpreadsheet,
     Lock,
+    ScanBarcode,
     Search,
     Unlock,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { BarcodeCameraScanner } from '@/components/barcode-camera-scanner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -43,10 +47,14 @@ type Props = {
     roster: RosterItem[];
 };
 
-type RecordDraft = {
-    student_id: number;
-    status: AttendanceStatus;
-    notes: string;
+type DraftOverride = {
+    status?: AttendanceStatus;
+    notes?: string;
+};
+
+type ScanFeedback = {
+    type: 'success' | 'error';
+    message: string;
 };
 
 const STATUS_OPTIONS: AttendanceStatus[] = [
@@ -57,21 +65,44 @@ const STATUS_OPTIONS: AttendanceStatus[] = [
 ];
 
 export default function TeacherAttendanceShow({ session, roster }: Props) {
-    const initialDrafts: RecordDraft[] = roster.map((item) => ({
-        student_id: item.student.id,
-        status: item.record?.status ?? 'present',
-        notes: item.record?.notes ?? '',
-    }));
-
-    const { data, setData, post, processing } = useForm<{
-        records: RecordDraft[];
-    }>({
-        records: initialDrafts,
-    });
+    const [overrides, setOverrides] = useState<Record<number, DraftOverride>>(
+        {},
+    );
+    const [savingBulk, setSavingBulk] = useState(false);
+    const [scanningNis, setScanningNis] = useState(false);
+    const [manualNis, setManualNis] = useState('');
+    const [scanFeedback, setScanFeedback] = useState<ScanFeedback | null>(null);
+    const { auth } = usePage().props;
+    const isCoordinator = Boolean(auth.user?.is_attendance_coordinator);
+    const homeroomClass = auth.user?.homeroom_class_code ?? null;
+    const canRecapThisClass =
+        isCoordinator ||
+        (homeroomClass !== null && homeroomClass === session.class_code);
+    const canRecapAnyClass = isCoordinator || homeroomClass !== null;
 
     const [toggling, setToggling] = useState(false);
     const [search, setSearch] = useState('');
     const canManage = session.can_manage !== false;
+
+    const summary = useMemo(() => {
+        const counts = {
+            present: 0,
+            excused: 0,
+            sick: 0,
+            absent: 0,
+            unmarked: 0,
+        };
+
+        for (const item of roster) {
+            if (!item.record) {
+                counts.unmarked += 1;
+            } else {
+                counts[item.record.status] += 1;
+            }
+        }
+
+        return counts;
+    }, [roster]);
 
     const filteredRoster = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -98,39 +129,122 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
     const recapUrl = teacherAttendance.recap.url({ query: recapQuery });
     const exportUrl = teacherAttendance.recapExport.url({ query: recapQuery });
 
+    const getDraftStatus = (item: RosterItem): AttendanceStatus =>
+        overrides[item.student.id]?.status ?? item.record?.status ?? 'present';
+
+    const getDraftNotes = (item: RosterItem): string =>
+        overrides[item.student.id]?.notes ?? item.record?.notes ?? '';
+
     const updateStudentStatus = (
         studentId: number,
         status: AttendanceStatus,
     ) => {
-        setData(
-            'records',
-            data.records.map((r) =>
-                r.student_id === studentId ? { ...r, status } : r,
-            ),
-        );
+        setOverrides((prev) => ({
+            ...prev,
+            [studentId]: { ...prev[studentId], status },
+        }));
     };
 
     const updateStudentNotes = (studentId: number, notes: string) => {
-        setData(
-            'records',
-            data.records.map((r) =>
-                r.student_id === studentId ? { ...r, notes } : r,
-            ),
-        );
+        setOverrides((prev) => ({
+            ...prev,
+            [studentId]: { ...prev[studentId], notes },
+        }));
     };
 
     const markAllPresent = () => {
-        setData(
-            'records',
-            data.records.map((r) => ({ ...r, status: 'present' })),
-        );
+        const next: Record<number, DraftOverride> = {};
+        for (const item of roster) {
+            next[item.student.id] = {
+                ...overrides[item.student.id],
+                status: 'present',
+            };
+        }
+        setOverrides(next);
+    };
+
+    const submitScanNis = useCallback(
+        (rawNis: string) => {
+            const cleanNis = rawNis.trim();
+            if (cleanNis === '' || !canManage) {
+                return;
+            }
+
+            const matched = roster.find(
+                ({ student }) =>
+                    student.identity_number &&
+                    student.identity_number.trim().toLowerCase() ===
+                        cleanNis.toLowerCase(),
+            );
+
+            setScanningNis(true);
+            router.post(
+                teacherAttendance.scan.url(session.id),
+                { nis: cleanNis },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    onSuccess: () => {
+                        setManualNis('');
+                        if (matched) {
+                            setOverrides((prev) => {
+                                const next = { ...prev };
+                                delete next[matched.student.id];
+                                return next;
+                            });
+                            setScanFeedback({
+                                type: 'success',
+                                message: `${matched.student.name} (NIS ${cleanNis}) berhasil dicatat HADIR.`,
+                            });
+                        } else {
+                            setScanFeedback({
+                                type: 'success',
+                                message: `NIS ${cleanNis} berhasil dicatat HADIR.`,
+                            });
+                        }
+                    },
+                    onError: (errs) => {
+                        setScanFeedback({
+                            type: 'error',
+                            message:
+                                errs.nis ??
+                                `Gagal memindai barcode NIS "${cleanNis}".`,
+                        });
+                    },
+                    onFinish: () => {
+                        setScanningNis(false);
+                    },
+                },
+            );
+        },
+        [canManage, roster, session.id],
+    );
+
+    const handleManualScanSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        submitScanNis(manualNis);
     };
 
     const handleSave = (e: React.FormEvent) => {
         e.preventDefault();
-        post(teacherAttendance.mark.url(session.id), {
-            preserveScroll: true,
-        });
+        setSavingBulk(true);
+
+        const records = roster.map((item) => ({
+            student_id: item.student.id,
+            status: getDraftStatus(item),
+            notes: getDraftNotes(item),
+        }));
+
+        router.post(
+            teacherAttendance.mark.url(session.id),
+            { records },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => setOverrides({}),
+                onFinish: () => setSavingBulk(false),
+            },
+        );
     };
 
     const handleToggle = () => {
@@ -147,12 +261,12 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
 
     return (
         <>
-            <Head title={`Absensi - ${session.title}`} />
-            <div className="flex flex-1 flex-col gap-6 p-6">
+            <Head title={`Scan Absensi - ${session.title}`} />
+            <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <div className="flex items-center gap-2">
-                            <h1 className="text-2xl font-bold tracking-tight">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
                                 {session.title}
                             </h1>
                             <Badge
@@ -182,21 +296,32 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                     </div>
 
                     <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" asChild>
-                            <Link href={recapUrl}>
-                                <FileSpreadsheet className="mr-2 size-4" />
-                                Rekap Semester
-                            </Link>
-                        </Button>
-                        <Button
-                            asChild
-                            className="bg-[#168a53] text-white hover:bg-[#137546]"
-                        >
-                            <a href={exportUrl}>
-                                <FileSpreadsheet className="mr-2 size-4" />
-                                Cetak Rekap Excel
-                            </a>
-                        </Button>
+                        {canRecapThisClass ? (
+                            <>
+                                <Button variant="outline" asChild>
+                                    <Link href={recapUrl}>
+                                        <FileSpreadsheet className="mr-2 size-4" />
+                                        Rekap Semester
+                                    </Link>
+                                </Button>
+                                <Button
+                                    asChild
+                                    className="bg-[#168a53] text-white hover:bg-[#137546]"
+                                >
+                                    <a href={exportUrl}>
+                                        <FileSpreadsheet className="mr-2 size-4" />
+                                        Cetak Rekap Excel
+                                    </a>
+                                </Button>
+                            </>
+                        ) : canRecapAnyClass ? (
+                            <Button variant="outline" asChild>
+                                <Link href={teacherAttendance.recap()}>
+                                    <FileSpreadsheet className="mr-2 size-4" />
+                                    Rekap Kelas Wali ({homeroomClass})
+                                </Link>
+                            </Button>
+                        ) : null}
                         <Button
                             type="button"
                             variant="outline"
@@ -218,14 +343,141 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                     </div>
                 </div>
 
+                {/* Summary Stat Pills */}
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 dark:border-emerald-900/50 dark:bg-emerald-950/30">
+                        <div className="text-[11px] font-semibold text-emerald-700 uppercase dark:text-emerald-300">
+                            Hadir
+                        </div>
+                        <div className="mt-0.5 text-xl font-extrabold text-emerald-800 dark:text-emerald-200">
+                            {summary.present}
+                        </div>
+                    </div>
+                    <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-3 dark:border-sky-900/50 dark:bg-sky-950/30">
+                        <div className="text-[11px] font-semibold text-sky-700 uppercase dark:text-sky-300">
+                            Izin
+                        </div>
+                        <div className="mt-0.5 text-xl font-extrabold text-sky-800 dark:text-sky-200">
+                            {summary.excused}
+                        </div>
+                    </div>
+                    <div className="rounded-xl border border-violet-200 bg-violet-50/70 px-4 py-3 dark:border-violet-900/50 dark:bg-violet-950/30">
+                        <div className="text-[11px] font-semibold text-violet-700 uppercase dark:text-violet-300">
+                            Sakit
+                        </div>
+                        <div className="mt-0.5 text-xl font-extrabold text-violet-800 dark:text-violet-200">
+                            {summary.sick}
+                        </div>
+                    </div>
+                    <div className="rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-3 dark:border-rose-900/50 dark:bg-rose-950/30">
+                        <div className="text-[11px] font-semibold text-rose-700 uppercase dark:text-rose-300">
+                            Alpha
+                        </div>
+                        <div className="mt-0.5 text-xl font-extrabold text-rose-800 dark:text-rose-200">
+                            {summary.absent}
+                        </div>
+                    </div>
+                    <div className="col-span-2 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:col-span-1 dark:border-slate-800 dark:bg-slate-900">
+                        <div className="text-[11px] font-semibold text-slate-500 uppercase">
+                            Belum Di-scan
+                        </div>
+                        <div className="mt-0.5 text-xl font-extrabold text-slate-800 dark:text-white">
+                            {summary.unmarked} / {roster.length}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Barcode Camera & NIS Scanner Card */}
+                {canManage && (
+                    <Card className="border-blue-200/80 dark:border-blue-900/50">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                                <ScanBarcode className="size-5 text-[#1e40af]" />
+                                Scan Barcode NIS Siswa
+                            </CardTitle>
+                            <CardDescription>
+                                Nyalakan kamera untuk men-scan barcode NIS yang
+                                ditunjukkan siswa, atau gunakan alat scanner
+                                barcode / ketik NIS di bawah ini.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            {!session.is_open ? (
+                                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+                                    Sesi absensi sedang ditutup. Klik tombol{' '}
+                                    <strong>Buka Kembali Sesi</strong> di kanan
+                                    atas untuk mengaktifkan pemindaian barcode.
+                                </div>
+                            ) : (
+                                <>
+                                    <BarcodeCameraScanner
+                                        disabled={
+                                            !session.is_open || !canManage
+                                        }
+                                        onDetected={submitScanNis}
+                                    />
+
+                                    <form
+                                        onSubmit={handleManualScanSubmit}
+                                        className="flex flex-wrap items-center gap-2 pt-1"
+                                    >
+                                        <div className="relative min-w-[220px] flex-1">
+                                            <ScanBarcode className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+                                            <Input
+                                                value={manualNis}
+                                                onChange={(e) =>
+                                                    setManualNis(e.target.value)
+                                                }
+                                                placeholder="Ketik NIS siswa atau scan dengan alat USB barcode lalu tekan Enter..."
+                                                className="pl-9"
+                                                autoComplete="off"
+                                            />
+                                        </div>
+                                        <Button
+                                            type="submit"
+                                            disabled={
+                                                scanningNis ||
+                                                manualNis.trim() === ''
+                                            }
+                                            className="bg-[#168a53] text-white hover:bg-[#137546]"
+                                        >
+                                            {scanningNis && <Spinner />}
+                                            Catat Hadir (NIS)
+                                        </Button>
+                                    </form>
+                                </>
+                            )}
+
+                            {scanFeedback && (
+                                <div
+                                    className={`flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-semibold sm:text-sm ${
+                                        scanFeedback.type === 'success'
+                                            ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200'
+                                            : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200'
+                                    }`}
+                                >
+                                    {scanFeedback.type === 'success' ? (
+                                        <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+                                    ) : (
+                                        <AlertCircle className="size-4 shrink-0 text-rose-600" />
+                                    )}
+                                    <span>{scanFeedback.message}</span>
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
+
+                {/* Roster Manual Override Card */}
                 <Card>
                     <form onSubmit={handleSave}>
                         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
                             <div>
                                 <CardTitle>Daftar Kehadiran Siswa</CardTitle>
                                 <CardDescription>
-                                    Anda dapat menandai status kehadiran tiap
-                                    siswa atau meninjau absensi mandiri siswa.
+                                    Siswa yang di-scan otomatis tercatat Hadir.
+                                    Anda juga dapat menandai Izin, Sakit, atau
+                                    Alpha secara manual di bawah ini.
                                 </CardDescription>
                             </div>
                             <div className="flex flex-wrap gap-2">
@@ -243,20 +495,20 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                     type="submit"
                                     size="sm"
                                     disabled={
-                                        processing ||
+                                        savingBulk ||
                                         roster.length === 0 ||
                                         !canManage
                                     }
                                 >
-                                    {processing && <Spinner />}
-                                    Simpan Absensi
+                                    {savingBulk && <Spinner />}
+                                    Simpan Perubahan Manual
                                 </Button>
                             </div>
                         </CardHeader>
                         <CardContent>
                             {roster.length === 0 ? (
                                 <p className="py-6 text-center text-sm text-muted-foreground">
-                                    Belum ada siswa yang bergabung di kelas ini.
+                                    Belum ada siswa yang terdaftar di kelas ini.
                                 </p>
                             ) : (
                                 <>
@@ -301,11 +553,10 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                                             Siswa
                                                         </th>
                                                         <th className="py-3 pr-4">
-                                                            Status Terakhir
+                                                            Status Tercatat
                                                         </th>
                                                         <th className="py-3 pr-4">
-                                                            Ubah Status
-                                                            Kehadiran
+                                                            Ubah Status Manual
                                                         </th>
                                                         <th className="py-3">
                                                             Catatan
@@ -315,14 +566,15 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                                 <tbody className="divide-y">
                                                     {filteredRoster.map(
                                                         (item) => {
-                                                            const draft =
-                                                                data.records.find(
-                                                                    (r) =>
-                                                                        r.student_id ===
-                                                                        item
-                                                                            .student
-                                                                            .id,
+                                                            const draftStatus =
+                                                                getDraftStatus(
+                                                                    item,
                                                                 );
+                                                            const draftNotes =
+                                                                getDraftNotes(
+                                                                    item,
+                                                                );
+
                                                             return (
                                                                 <tr
                                                                     key={
@@ -340,7 +592,7 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                                                                     .name
                                                                             }
                                                                         </div>
-                                                                        <div className="text-xs text-muted-foreground">
+                                                                        <div className="font-mono text-xs text-muted-foreground">
                                                                             {item
                                                                                 .student
                                                                                 .identity_number
@@ -365,14 +617,6 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                                                                     }
                                                                                 </span>
                                                                                 <div className="text-[11px] text-muted-foreground">
-                                                                                    Oleh:{' '}
-                                                                                    {item
-                                                                                        .record
-                                                                                        .marked_by ===
-                                                                                    'teacher'
-                                                                                        ? 'Guru'
-                                                                                        : 'Siswa'}{' '}
-                                                                                    •{' '}
                                                                                     {formatDateTime(
                                                                                         item
                                                                                             .record
@@ -383,7 +627,7 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                                                         ) : (
                                                                             <Badge variant="outline">
                                                                                 Belum
-                                                                                Absen
+                                                                                Di-scan
                                                                             </Badge>
                                                                         )}
                                                                     </td>
@@ -410,7 +654,7 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                                                                             )
                                                                                         }
                                                                                         className={`rounded-md border px-2.5 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                                                                                            draft?.status ===
+                                                                                            draftStatus ===
                                                                                             status
                                                                                                 ? 'border-primary bg-primary text-primary-foreground'
                                                                                                 : 'border-input bg-background hover:bg-accent'
@@ -429,8 +673,7 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                                                     <td className="py-3">
                                                                         <Input
                                                                             value={
-                                                                                draft?.notes ??
-                                                                                ''
+                                                                                draftNotes
                                                                             }
                                                                             onChange={(
                                                                                 e,
@@ -444,7 +687,7 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                                                                         .value,
                                                                                 )
                                                                             }
-                                                                            placeholder="Catatan (opsional)"
+                                                                            placeholder="Catatan (misal izin/sakit)"
                                                                             className="h-8 min-w-[180px]"
                                                                             disabled={
                                                                                 !canManage
@@ -473,6 +716,6 @@ TeacherAttendanceShow.layout = {
     breadcrumbs: [
         { title: 'Dashboard', href: dashboard() },
         { title: 'Absensi Siswa', href: teacherAttendance.index() },
-        { title: 'Isi Absensi', href: '#' },
+        { title: 'Scan Barcode Absensi', href: '#' },
     ],
 };

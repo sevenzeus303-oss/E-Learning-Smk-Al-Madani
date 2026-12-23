@@ -326,7 +326,7 @@ export default function TeacherAccountsIndex({
 
     return (
         <>
-            <Head title="Kelola Akun | E-Learning SMK Al-Madani" />
+            <Head title="Kelola Akun | E-Learning SMKS Al-Madani" />
 
             <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">

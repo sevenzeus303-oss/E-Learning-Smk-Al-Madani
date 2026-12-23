@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * Seed the real SMK Al-Madani teacher, student, and weekly schedule data.
+ * Seed the real SMKS Al-Madani teacher, student, and weekly schedule data.
  * Source: DATA GURU.xlsx, Data Nama, Nis, kelas.xlsx, Jadwal Pelajaran Ganjil 2627.xlsx.
  */
 class SchoolDataSeeder extends Seeder

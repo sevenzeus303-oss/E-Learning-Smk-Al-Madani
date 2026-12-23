@@ -20,20 +20,20 @@ import { useEffect, useState } from 'react';
 import { dashboard, login } from '@/routes';
 
 const APPLICATION_SKILLS = [
-    'Presensi & Rekapitulasi Kehadiran',
-    'Materi, Modul, Silabus & Lampiran Soal',
-    'Tugas Pertemuan (Form Tugas Guru)',
-    'Pengumpulan Tugas Online (File, Teks & Link)',
-    'Penilaian & Feedback Langsung Guru',
-    'Manajemen Kelas & Jadwal Siswa',
+    'Kartu Barcode Otomatis Berbasis NIS Siswa',
+    'Scan Absensi Kamera Real-Time oleh Guru',
+    'Jadwal Pelajaran Mingguan Terpadu (Senin – Jumat)',
+    'Pencatatan Status Hadir, Izin, Sakit & Alpha',
+    'Rekapitulasi Kehadiran Semester & Ekspor Excel',
+    'Manajemen Akun Guru, Wali Kelas & Siswa',
 ];
 
 const INSTITUTION_BADGES = [
-    { icon: GraduationCap, label: 'SMK Al-Madani' },
+    { icon: GraduationCap, label: 'SMKS Al-Madani' },
     { icon: Award, label: 'Terakreditasi' },
-    { icon: BookOpen, label: 'Kurikulum Merdeka' },
-    { icon: Monitor, label: 'Kelas Digital' },
-    { icon: ClipboardCheck, label: 'Presensi Online' },
+    { icon: BookOpen, label: 'Jadwal Terpadu' },
+    { icon: Monitor, label: 'Barcode NIS' },
+    { icon: ClipboardCheck, label: 'Scan Kamera' },
     { icon: ShieldCheck, label: 'SMK Bisa-Hebat' },
 ];
 
@@ -53,7 +53,7 @@ export default function Welcome() {
 
     return (
         <>
-            <Head title="E-Learning | SMK Al-Madani" />
+            <Head title="Sistem Absensi Barcode | SMKS Al-Madani" />
 
             <div className="min-h-screen scroll-smooth bg-white font-sans text-[#444444]">
                 {/* ======= Fixed Header (Arsha / elearning.bsi.ac.id style) ======= */}
@@ -71,11 +71,11 @@ export default function Welcome() {
                         >
                             <img
                                 src="/logo-smk-al-madani.png"
-                                alt="Logo SMK Al-Madani"
+                                alt="Logo SMKS Al-Madani"
                                 className="size-10 object-contain drop-shadow-sm"
                             />
                             <span className="text-lg font-bold tracking-[1.5px] uppercase sm:text-xl">
-                                SMK AL-MADANI
+                                SMKS AL-MADANI
                             </span>
                         </a>
 
@@ -174,11 +174,11 @@ export default function Welcome() {
                     <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12">
                         <div className="order-2 flex flex-col justify-center text-center lg:order-1 lg:col-span-6 lg:text-left">
                             <h1 className="text-4xl leading-tight font-bold text-white sm:text-[48px] sm:leading-[56px]">
-                                E-Learning SMK Al-Madani
+                                Sistem Absensi SMKS Al-Madani
                             </h1>
                             <h2 className="mt-3 mb-9 text-lg leading-relaxed font-normal text-white/65 sm:text-[23px] sm:leading-[32px]">
-                                Selamat datang di pembelajaran e-Learning SMK
-                                Al-Madani
+                                Sistem presensi kehadiran siswa berbasis scan
+                                barcode NIS dan jadwal pelajaran terpadu
                             </h2>
 
                             <div className="flex flex-wrap items-center justify-center gap-4 lg:justify-start">
@@ -243,11 +243,11 @@ export default function Welcome() {
 
                                 <div className="lg:col-span-6">
                                     <h3 className="text-[28px] leading-tight font-bold text-[#37517e] sm:text-[32px]">
-                                        Fitur Aplikasi E-Learning SMK Al-Madani
+                                        Fitur Sistem Absensi SMKS Al-Madani
                                     </h3>
                                     <p className="mt-2 mb-6 text-[15px] text-[#5e5e5e] italic">
-                                        Pembelajaran daring terintegrasi untuk
-                                        Guru dan Siswa SMK Al-Madani
+                                        Presensi harian praktis dengan barcode
+                                        NIS siswa dan pemindaian kamera guru
                                     </p>
 
                                     <div className="space-y-4">
@@ -273,13 +273,13 @@ export default function Welcome() {
                         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-4 text-center sm:px-6 lg:flex-row lg:text-left">
                             <div className="max-w-2xl">
                                 <h3 className="text-2xl font-bold sm:text-[28px]">
-                                    Akses Ruang Kelas, Presensi & Tugas Sekarang
+                                    Akses Barcode Absensi & Jadwal Pelajaran
                                 </h3>
                                 <p className="mt-2 text-sm leading-relaxed text-white/85 sm:text-[15px]">
-                                    Guru dapat membuka sesi absensi dan membuat
-                                    form tugas untuk kelasnya, sementara siswa
-                                    dapat langsung melakukan absensi mandiri dan
-                                    mengirimkan tugas tepat waktu.
+                                    Guru membuka sesi absensi kelas dan memindai
+                                    barcode NIS siswa melalui kamera, sementara
+                                    siswa cukup menunjukkan kartu barcode NIS
+                                    dari akunnya untuk di-scan.
                                 </p>
                             </div>
                             <div className="shrink-0">
@@ -289,7 +289,7 @@ export default function Welcome() {
                                 >
                                     {auth.user
                                         ? 'Masuk ke Dashboard'
-                                        : 'Masuk Portal E-Learning'}
+                                        : 'Masuk Portal Absensi'}
                                 </Link>
                             </div>
                         </div>
@@ -306,23 +306,26 @@ export default function Welcome() {
                                 <div className="flex items-center gap-2 text-xl font-bold text-[#37517e] uppercase">
                                     <img
                                         src="/logo-smk-al-madani.png"
-                                        alt="Logo SMK Al-Madani"
+                                        alt="Logo SMKS Al-Madani"
                                         className="size-8 object-contain"
                                     />
-                                    <span>SMK Al-Madani</span>
+                                    <span>SMKS Al-Madani</span>
                                 </div>
                                 <p className="mt-4 leading-6">
-                                    Kampus SMK Al-Madani
+                                    SMKS Al-Madani Pontianak
                                     <br />
-                                    Pusat Pembelajaran Daring
+                                    Portal Absensi &amp; Akademik Sekolah
                                     <br />
                                     <br />
-                                    <strong>Phone:</strong> (021) 800-1234
+                                    <strong>Alamat:</strong> Jl. Sungai Raya Dalam
+                                    No. 16 B, Komp. Mitra Utama III, Pontianak
+                                    Tenggara, Kota Pontianak, Kalimantan Barat
+                                    78125
                                     <br />
-                                    <strong>Hotline:</strong> 0812-8000-4567
+                                    <strong>Telepon:</strong> (0561) 8110048
                                     <br />
                                     <strong>Email:</strong>{' '}
-                                    elearning@smkalmadani.sch.id
+                                    info@smkalmadani.sch.id
                                 </p>
                             </div>
 
@@ -337,7 +340,7 @@ export default function Welcome() {
                                             href="#hero"
                                             className="transition hover:text-[#47b2e4]"
                                         >
-                                            Profil SMK Al-Madani
+                                            Profil SMKS Al-Madani
                                         </a>
                                     </li>
                                     <li className="flex items-center">
@@ -346,7 +349,7 @@ export default function Welcome() {
                                             href="#skills"
                                             className="transition hover:text-[#47b2e4]"
                                         >
-                                            PPDB SMK Al-Madani
+                                            PPDB SMKS Al-Madani
                                         </a>
                                     </li>
                                     <li className="flex items-center">
@@ -372,7 +375,7 @@ export default function Welcome() {
 
                             <div>
                                 <h4 className="pb-3 text-base font-bold text-[#37517e]">
-                                    Layanan E-Learning
+                                    Layanan Presensi
                                 </h4>
                                 <ul className="space-y-2.5 text-[#777777]">
                                     <li className="flex items-center">
@@ -394,7 +397,7 @@ export default function Welcome() {
                                             href="#skills"
                                             className="transition hover:text-[#47b2e4]"
                                         >
-                                            Presensi Kehadiran
+                                            Scan Barcode Kehadiran
                                         </a>
                                     </li>
                                     <li className="flex items-center">
@@ -403,7 +406,7 @@ export default function Welcome() {
                                             href="#skills"
                                             className="transition hover:text-[#47b2e4]"
                                         >
-                                            Ruang Tugas Pertemuan
+                                            Jadwal Pelajaran Terpadu
                                         </a>
                                     </li>
                                     <li className="flex items-center">
@@ -412,7 +415,7 @@ export default function Welcome() {
                                             href="#skills"
                                             className="transition hover:text-[#47b2e4]"
                                         >
-                                            Kuis Online
+                                            Rekap Kehadiran Semester
                                         </a>
                                     </li>
                                 </ul>
@@ -423,8 +426,8 @@ export default function Welcome() {
                                     Tentang Kami
                                 </h4>
                                 <p className="leading-6 text-[#777777]">
-                                    Sistem Informasi Pembelajaran Online
-                                    E-Learning SMK Al-Madani.
+                                    Sistem Informasi Absensi Barcode & Jadwal
+                                    Pelajaran SMKS Al-Madani.
                                 </p>
                                 <div className="mt-4 flex items-center gap-2">
                                     {[Globe, Instagram, Youtube, Share2].map(
@@ -447,7 +450,7 @@ export default function Welcome() {
                     <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-7 text-white sm:flex-row sm:px-6">
                         <div>
                             © {new Date().getFullYear()} Copyright{' '}
-                            <strong>SMK Al-Madani</strong>. All Rights Reserved
+                            <strong>SMKS Al-Madani</strong>. All Rights Reserved
                         </div>
                         <div className="text-[13px]">
                             Designed by{' '}
@@ -455,7 +458,7 @@ export default function Welcome() {
                                 href="#hero"
                                 className="text-[#47b2e4] hover:text-[#73c5eb]"
                             >
-                                Unit Teknologi Informasi SMK Al-Madani
+                                Unit Teknologi Informasi SMKS Al-Madani
                             </a>
                         </div>
                     </div>

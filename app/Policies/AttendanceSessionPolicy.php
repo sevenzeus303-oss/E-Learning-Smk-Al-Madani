@@ -32,11 +32,6 @@ class AttendanceSessionPolicy
             && ($user->isAttendanceCoordinator() || $session->teacher_id === $user->id);
     }
 
-    public function checkIn(User $user, AttendanceSession $session): bool
-    {
-        return $user->isStudent() && $this->studentBelongsToClass($user, $session);
-    }
-
     private function studentBelongsToClass(User $user, AttendanceSession $session): bool
     {
         return $user->enrolledClassrooms()

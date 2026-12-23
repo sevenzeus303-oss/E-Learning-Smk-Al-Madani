@@ -266,6 +266,79 @@ class AttendanceController extends Controller
         return back();
     }
 
+    public function scan(Request $request, AttendanceSession $attendanceSession): RedirectResponse
+    {
+        Gate::authorize('update', $attendanceSession);
+
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        if (! $attendanceSession->is_open) {
+            throw ValidationException::withMessages([
+                'nis' => 'Sesi absensi sedang ditutup. Buka kembali sesi terlebih dahulu sebelum melakukan scan barcode.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'nis' => ['required', 'string', 'max:100'],
+        ]);
+
+        $nis = trim((string) $validated['nis']);
+
+        $students = $attendanceSession->class_code !== null
+            ? ClassGroup::students($attendanceSession->class_code)
+            : $attendanceSession->classroom->students()
+                ->select('users.id', 'users.name', 'users.email', 'users.identity_number')
+                ->get();
+
+        $student = $students->first(
+            fn (User $candidate): bool => $candidate->identity_number !== null
+                && strcasecmp(trim($candidate->identity_number), $nis) === 0,
+        );
+
+        if (! $student instanceof User) {
+            $classLabel = $attendanceSession->class_code ?? $attendanceSession->classroom->name;
+
+            throw ValidationException::withMessages([
+                'nis' => "Barcode NIS \"{$nis}\" tidak terdaftar sebagai siswa di kelas {$classLabel}.",
+            ]);
+        }
+
+        $existing = AttendanceRecord::query()
+            ->where('attendance_session_id', $attendanceSession->id)
+            ->where('student_id', $student->id)
+            ->first();
+
+        $alreadyPresent = $existing !== null && $existing->status === AttendanceStatus::Present;
+
+        AttendanceRecord::updateOrCreate(
+            [
+                'attendance_session_id' => $attendanceSession->id,
+                'student_id' => $student->id,
+            ],
+            [
+                'status' => AttendanceStatus::Present,
+                'marked_by' => 'teacher',
+                'marked_by_user_id' => $user->id,
+                'notes' => $existing?->notes,
+                'checked_in_at' => $alreadyPresent && $existing->checked_in_at !== null
+                    ? $existing->checked_in_at
+                    : now(),
+            ],
+        );
+
+        $message = $alreadyPresent
+            ? "{$student->name} (NIS {$nis}) sudah tercatat Hadir sebelumnya."
+            : "Scan berhasil: {$student->name} (NIS {$nis}) tercatat HADIR.";
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $message,
+        ]);
+
+        return back();
+    }
+
     public function destroy(AttendanceSession $attendanceSession): RedirectResponse
     {
         Gate::authorize('delete', $attendanceSession);

@@ -67,7 +67,7 @@ export default function ProfilIndex() {
 
     return (
         <>
-            <Head title="Profil | E-Learning SMK Al-Madani" />
+            <Head title="Profil | Sistem Absensi SMKS Al-Madani" />
 
             <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
                 {/* Top Security Warning Banner (Screenshot 2) */}
@@ -109,7 +109,7 @@ export default function ProfilIndex() {
                             </strong>{' '}
                             Jaga kerahasiaan kata sandi akun Anda dan perbarui
                             secara berkala demi keamanan akun dan data akademik
-                            SMK Al-Madani.
+                            SMKS Al-Madani.
                         </span>
                     </div>
                 </div>

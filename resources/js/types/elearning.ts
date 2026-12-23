@@ -1,7 +1,5 @@
 export type AttendanceStatus = 'present' | 'excused' | 'sick' | 'absent';
 
-export type SubmissionType = 'any' | 'file' | 'text' | 'link';
-
 export type StudentSummary = {
     id: number;
     name: string;
@@ -33,8 +31,6 @@ export type ClassroomSummary = {
     students_count?: number;
     attendance_sessions_count?: number;
     open_sessions_count?: number;
-    assignments_count?: number;
-    quizzes_count?: number;
     teacher?: {
         id: number;
         name: string;
@@ -46,21 +42,6 @@ export function formatClassroomOption(classroom: ClassroomSummary): string {
     const classCode = classroom.class_code?.trim();
 
     return classCode ? `${classroom.name} • ${classCode}` : classroom.name;
-}
-
-export function formatClassroomScheduleOption(
-    classroom: ClassroomSummary,
-): string {
-    if (!classroom.day_of_week) {
-        return formatClassroomOption(classroom);
-    }
-
-    const time =
-        classroom.start_time && classroom.end_time
-            ? ` (${classroom.start_time}-${classroom.end_time})`
-            : '';
-
-    return `${formatClassroomOption(classroom)} • ${classroom.day_of_week}${time}`;
 }
 
 export type AttendanceRecordItem = {
@@ -95,95 +76,6 @@ export type AttendanceSessionItem = {
         name: string;
     };
     my_record?: AttendanceRecordItem | null;
-};
-
-export type AssignmentSubmissionItem = {
-    id: number;
-    answer_text?: string | null;
-    external_url?: string | null;
-    file_name?: string | null;
-    file_size?: number | null;
-    submitted_at: string;
-    is_late: boolean;
-    score: number | null;
-    feedback?: string | null;
-    graded_at: string | null;
-};
-
-export type AssignmentItem = {
-    id: number;
-    classroom_id?: number;
-    title: string;
-    description?: string;
-    attachment_name?: string | null;
-    due_at: string | null;
-    max_score: number;
-    submission_type?: SubmissionType;
-    allow_late_submission?: boolean;
-    is_published?: boolean;
-    is_past_due?: boolean;
-    submissions_count?: number;
-    classroom?: ClassroomSummary;
-    teacher?: {
-        id: number;
-        name: string;
-    };
-    my_submission?: AssignmentSubmissionItem | null;
-};
-
-export type MaterialItem = {
-    id: number;
-    classroom_id: number;
-    title: string;
-    description?: string | null;
-    file_name?: string | null;
-    link_url?: string | null;
-    created_at?: string | null;
-    teacher?: {
-        id: number;
-        name: string;
-    };
-};
-
-export type QuizQuestionItem = {
-    id: number;
-    question_text: string;
-    option_a: string;
-    option_b: string;
-    option_c: string;
-    option_d: string;
-    points: number;
-    correct_option?: 'a' | 'b' | 'c' | 'd' | null;
-};
-
-export type QuizAttemptItem = {
-    id?: number;
-    answers?: Record<string, string>;
-    score: number;
-    max_score: number;
-    correct_count?: number;
-    total_questions?: number;
-    submitted_at?: string;
-};
-
-export type QuizItem = {
-    id: number;
-    classroom_id?: number;
-    title: string;
-    description?: string | null;
-    duration_minutes: number;
-    due_at?: string | null;
-    is_published?: boolean;
-    is_past_due?: boolean;
-    questions_count?: number;
-    attempts_count?: number;
-    classroom?: ClassroomSummary;
-    teacher?: {
-        id: number;
-        name: string;
-    };
-    questions?: QuizQuestionItem[];
-    my_attempt?: QuizAttemptItem | null;
 };
 
 export const ATTENDANCE_STATUS_LABELS: Record<AttendanceStatus, string> = {
@@ -221,20 +113,4 @@ export function formatDateOnly(value: string | null | undefined): string {
     return new Intl.DateTimeFormat('id-ID', {
         dateStyle: 'medium',
     }).format(new Date(value));
-}
-
-export function formatFileSize(bytes: number | null | undefined): string {
-    if (!bytes) {
-        return '';
-    }
-
-    if (bytes < 1024) {
-        return `${bytes} B`;
-    }
-
-    if (bytes < 1024 * 1024) {
-        return `${(bytes / 1024).toFixed(1)} KB`;
-    }
-
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }

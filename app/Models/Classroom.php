@@ -103,28 +103,4 @@ class Classroom extends Model
     {
         return $this->hasMany(AttendanceSession::class);
     }
-
-    /**
-     * @return HasMany<Assignment, $this>
-     */
-    public function assignments(): HasMany
-    {
-        return $this->hasMany(Assignment::class);
-    }
-
-    /**
-     * @return HasMany<Material, $this>
-     */
-    public function materials(): HasMany
-    {
-        return $this->hasMany(Material::class);
-    }
-
-    /**
-     * @return HasMany<Quiz, $this>
-     */
-    public function quizzes(): HasMany
-    {
-        return $this->hasMany(Quiz::class);
-    }
 }

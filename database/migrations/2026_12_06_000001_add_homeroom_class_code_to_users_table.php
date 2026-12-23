@@ -20,7 +20,7 @@ return new class extends Migration
         });
 
         // Existing installations already have teacher accounts, so seed the
-        // homeroom assignment for the known SMK Al-Madani teachers as well.
+        // homeroom assignment for the known SMKS Al-Madani teachers as well.
         $homerooms = [
             'ponco@smkalmadani.sch.id' => '10-RPL',
             'maulidia@smkalmadani.sch.id' => '10-TKJ',

@@ -22,6 +22,20 @@ class RoleAccessTest extends TestCase
         ])->assertNotFound();
     }
 
+    public function test_removed_elearning_routes_return_not_found(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+
+        foreach (['/teacher/assignments', '/teacher/quizzes', '/teacher/materials'] as $uri) {
+            $this->actingAs($teacher)->get($uri)->assertNotFound();
+        }
+
+        foreach (['/student/assignments', '/student/quizzes', '/student/materials'] as $uri) {
+            $this->actingAs($student)->get($uri)->assertNotFound();
+        }
+    }
+
     public function test_student_cannot_access_teacher_routes(): void
     {
         $student = User::factory()->student()->create();
@@ -32,10 +46,6 @@ class RoleAccessTest extends TestCase
 
         $this->actingAs($student)
             ->get(route('teacher.attendance.index'))
-            ->assertForbidden();
-
-        $this->actingAs($student)
-            ->get(route('teacher.assignments.index'))
             ->assertForbidden();
     }
 
@@ -49,10 +59,6 @@ class RoleAccessTest extends TestCase
 
         $this->actingAs($teacher)
             ->get(route('student.attendance.index'))
-            ->assertForbidden();
-
-        $this->actingAs($teacher)
-            ->get(route('student.assignments.index'))
             ->assertForbidden();
     }
 
