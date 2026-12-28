@@ -6,6 +6,11 @@ use ZipArchive;
 
 class AttendanceRecapExporter
 {
+    public function __construct(
+        private readonly ?bool $forcePurePhpZip = null,
+        private readonly ?string $tempDirectory = null,
+    ) {}
+
     /**
      * Build an .xlsx workbook (as a binary string) matching the school's
      * semester attendance recap layout.
@@ -186,32 +191,157 @@ class AttendanceRecapExporter
      */
     private function zip(array $files): string
     {
-        $path = tempnam(sys_get_temp_dir(), 'attendance-recap-');
+        if ($this->forcePurePhpZip === true || ! class_exists(ZipArchive::class)) {
+            return $this->zipWithPurePhp($files);
+        }
+
+        return $this->zipWithArchive($files);
+    }
+
+    /**
+     * @param  array<string, string>  $files
+     */
+    private function zipWithArchive(array $files): string
+    {
+        $directory = $this->tempDirectory ?? sys_get_temp_dir();
+
+        if ($directory === '' || ! is_dir($directory) || ! is_writable($directory)) {
+            throw new \RuntimeException('Unable to create a temporary file for the recap export.');
+        }
+
+        $path = @tempnam($directory, 'attendance-recap-');
 
         if ($path === false) {
             throw new \RuntimeException('Unable to create a temporary file for the recap export.');
         }
 
-        $zip = new ZipArchive;
+        try {
+            $zip = new ZipArchive;
 
-        if ($zip->open($path, ZipArchive::OVERWRITE) !== true) {
-            throw new \RuntimeException('Unable to create the recap workbook.');
+            if ($zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                throw new \RuntimeException('Unable to create the recap workbook.');
+            }
+
+            foreach ($files as $name => $content) {
+                $entryName = str_replace('\\', '/', ltrim($name, '/\\'));
+
+                if ($zip->addFromString($entryName, $content) === false) {
+                    $zip->close();
+                    throw new \RuntimeException('Unable to write entry to the recap workbook.');
+                }
+            }
+
+            if (! $zip->close()) {
+                throw new \RuntimeException('Unable to finalize the recap workbook.');
+            }
+
+            $binary = @file_get_contents($path);
+
+            if ($binary === false || $binary === '') {
+                throw new \RuntimeException('Unable to read the recap workbook.');
+            }
+
+            return $binary;
+        } finally {
+            if (is_file($path)) {
+                @unlink($path);
+            }
         }
+    }
+
+    /**
+     * Build a standards-compliant PKZIP archive in memory without requiring ext-zip.
+     *
+     * @param  array<string, string>  $files
+     */
+    private function zipWithPurePhp(array $files): string
+    {
+        $now = getdate();
+        $dosTime = (($now['hours'] & 0x1F) << 11)
+            | (($now['minutes'] & 0x3F) << 5)
+            | (intdiv($now['seconds'], 2) & 0x1F);
+        $year = max(1980, (int) $now['year']);
+        $dosDate = ((($year - 1980) & 0x7F) << 9)
+            | (($now['mon'] & 0x0F) << 5)
+            | ($now['mday'] & 0x1F);
+
+        $localFileData = '';
+        $centralDirectory = '';
+        $entryCount = 0;
+        $canDeflate = function_exists('gzdeflate');
 
         foreach ($files as $name => $content) {
-            $zip->addFromString($name, $content);
+            $entryName = str_replace('\\', '/', ltrim($name, '/\\'));
+            $uncompressedSize = strlen($content);
+            $crc = (int) hexdec(hash('crc32b', $content));
+
+            $method = 0;
+            $compressed = $content;
+
+            if ($canDeflate) {
+                $deflated = @gzdeflate($content, 6);
+                if ($deflated !== false) {
+                    $method = 8;
+                    $compressed = $deflated;
+                }
+            }
+
+            $compressedSize = strlen($compressed);
+            $nameLength = strlen($entryName);
+            $localHeaderOffset = strlen($localFileData);
+
+            $localFileData .= pack(
+                'VvvvvvVVVvv',
+                0x04034B50,
+                20,
+                0,
+                $method,
+                $dosTime,
+                $dosDate,
+                $crc,
+                $compressedSize,
+                $uncompressedSize,
+                $nameLength,
+                0,
+            ).$entryName.$compressed;
+
+            $centralDirectory .= pack(
+                'VvvvvvvVVVvvvvvVV',
+                0x02014B50,
+                20,
+                20,
+                0,
+                $method,
+                $dosTime,
+                $dosDate,
+                $crc,
+                $compressedSize,
+                $uncompressedSize,
+                $nameLength,
+                0,
+                0,
+                0,
+                0,
+                32,
+                $localHeaderOffset,
+            ).$entryName;
+
+            $entryCount++;
         }
 
-        $zip->close();
+        $endOfCentralDirectory = pack(
+            'VvvvvVVv',
+            0x06054B50,
+            0,
+            0,
+            $entryCount,
+            $entryCount,
+            strlen($centralDirectory),
+            strlen($localFileData),
+            0,
+        );
 
-        $binary = file_get_contents($path);
-        @unlink($path);
-
-        if ($binary === false) {
-            throw new \RuntimeException('Unable to read the recap workbook.');
-        }
-
-        return $binary;
+        return $localFileData.$centralDirectory.$endOfCentralDirectory;
     }
 
     private function contentTypes(): string

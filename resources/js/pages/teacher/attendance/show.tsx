@@ -3,6 +3,7 @@ import {
     AlertCircle,
     CheckCheck,
     CheckCircle2,
+    Eye,
     FileSpreadsheet,
     Lock,
     ScanBarcode,
@@ -227,6 +228,9 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
 
     const handleSave = (e: React.FormEvent) => {
         e.preventDefault();
+        if (!canManage) {
+            return;
+        }
         setSavingBulk(true);
 
         const records = roster.map((item) => ({
@@ -248,6 +252,9 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
     };
 
     const handleToggle = () => {
+        if (!canManage) {
+            return;
+        }
         setToggling(true);
         router.patch(
             teacherAttendance.toggle.url(session.id),
@@ -287,12 +294,6 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                             • {formatDateOnly(session.session_date)}
                             {session.notes ? ` — ${session.notes}` : ''}
                         </p>
-                        {!canManage && (
-                            <p className="mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                                Absensi kelas ini sudah diambil oleh guru lain.
-                                Anda hanya dapat melihat.
-                            </p>
-                        )}
                     </div>
 
                     <div className="flex flex-wrap gap-2">
@@ -322,26 +323,46 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                 </Link>
                             </Button>
                         ) : null}
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={handleToggle}
-                            disabled={toggling || !canManage}
-                        >
-                            {session.is_open ? (
-                                <>
-                                    <Lock className="mr-2 size-4" />
-                                    Tutup Sesi Absensi
-                                </>
-                            ) : (
-                                <>
-                                    <Unlock className="mr-2 size-4" />
-                                    Buka Kembali Sesi
-                                </>
-                            )}
-                        </Button>
+
+                        {canManage && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={handleToggle}
+                                disabled={toggling}
+                            >
+                                {session.is_open ? (
+                                    <>
+                                        <Lock className="mr-2 size-4" />
+                                        Tutup Sesi Absensi
+                                    </>
+                                ) : (
+                                    <>
+                                        <Unlock className="mr-2 size-4" />
+                                        Buka Kembali Sesi
+                                    </>
+                                )}
+                            </Button>
+                        )}
                     </div>
                 </div>
+
+                {!canManage && (
+                    <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3.5 text-xs text-amber-900 sm:text-sm dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                        <Eye className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                        <div>
+                            <span className="font-bold">
+                                Mode Lihat Saja (Read-Only):
+                            </span>{' '}
+                            Absensi kelas ini sudah diambil oleh guru
+                            {session.teacher?.name
+                                ? ` (${session.teacher.name})`
+                                : ' lain'}
+                            . Anda hanya dapat melihat status kehadiran siswa
+                            yang tercatat.
+                        </div>
+                    </div>
+                )}
 
                 {/* Summary Stat Pills */}
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -468,42 +489,42 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                     </Card>
                 )}
 
-                {/* Roster Manual Override Card */}
+                {/* Roster Card */}
                 <Card>
                     <form onSubmit={handleSave}>
                         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
                             <div>
                                 <CardTitle>Daftar Kehadiran Siswa</CardTitle>
                                 <CardDescription>
-                                    Siswa yang di-scan otomatis tercatat Hadir.
-                                    Anda juga dapat menandai Izin, Sakit, atau
-                                    Alpha secara manual di bawah ini.
+                                    {canManage
+                                        ? 'Siswa yang di-scan otomatis tercatat Hadir. Anda juga dapat menandai Izin, Sakit, atau Alpha secara manual di bawah ini.'
+                                        : 'Daftar status kehadiran dan keterangan siswa yang tercatat pada sesi absensi ini.'}
                                 </CardDescription>
                             </div>
-                            <div className="flex flex-wrap gap-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={markAllPresent}
-                                    disabled={roster.length === 0 || !canManage}
-                                >
-                                    <CheckCheck className="mr-2 size-4" />
-                                    Tandai Semua Hadir
-                                </Button>
-                                <Button
-                                    type="submit"
-                                    size="sm"
-                                    disabled={
-                                        savingBulk ||
-                                        roster.length === 0 ||
-                                        !canManage
-                                    }
-                                >
-                                    {savingBulk && <Spinner />}
-                                    Simpan Perubahan Manual
-                                </Button>
-                            </div>
+                            {canManage && (
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={markAllPresent}
+                                        disabled={roster.length === 0}
+                                    >
+                                        <CheckCheck className="mr-2 size-4" />
+                                        Tandai Semua Hadir
+                                    </Button>
+                                    <Button
+                                        type="submit"
+                                        size="sm"
+                                        disabled={
+                                            savingBulk || roster.length === 0
+                                        }
+                                    >
+                                        {savingBulk && <Spinner />}
+                                        Simpan Perubahan Manual
+                                    </Button>
+                                </div>
+                            )}
                         </CardHeader>
                         <CardContent>
                             {roster.length === 0 ? (
@@ -552,12 +573,15 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                                         <th className="py-3 pr-4">
                                                             Siswa
                                                         </th>
-                                                        <th className="py-3 pr-4">
+                                                        <th className="whitespace-nowrap py-3 pr-4">
                                                             Status Tercatat
                                                         </th>
-                                                        <th className="py-3 pr-4">
-                                                            Ubah Status Manual
-                                                        </th>
+                                                        {canManage && (
+                                                            <th className="w-[240px] min-w-[230px] whitespace-nowrap py-3 pr-4">
+                                                                Ubah Status
+                                                                Manual
+                                                            </th>
+                                                        )}
                                                         <th className="py-3">
                                                             Catatan
                                                         </th>
@@ -582,7 +606,7 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                                                             .student
                                                                             .id
                                                                     }
-                                                                    className="align-top"
+                                                                    className="align-middle"
                                                                 >
                                                                     <td className="py-3 pr-4">
                                                                         <div className="font-medium">
@@ -602,9 +626,9 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                                                                       .email}
                                                                         </div>
                                                                     </td>
-                                                                    <td className="py-3 pr-4">
+                                                                    <td className="whitespace-nowrap py-3 pr-4">
                                                                         {item.record ? (
-                                                                            <div className="space-y-1">
+                                                                            <div className="space-y-0.5">
                                                                                 <span
                                                                                     className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${ATTENDANCE_STATUS_BADGE_CLASSES[item.record.status]}`}
                                                                                 >
@@ -631,68 +655,73 @@ export default function TeacherAttendanceShow({ session, roster }: Props) {
                                                                             </Badge>
                                                                         )}
                                                                     </td>
-                                                                    <td className="py-3 pr-4">
-                                                                        <div className="flex flex-wrap gap-1.5">
-                                                                            {STATUS_OPTIONS.map(
-                                                                                (
-                                                                                    status,
-                                                                                ) => (
-                                                                                    <button
-                                                                                        key={
-                                                                                            status
-                                                                                        }
-                                                                                        type="button"
-                                                                                        disabled={
-                                                                                            !canManage
-                                                                                        }
-                                                                                        onClick={() =>
-                                                                                            updateStudentStatus(
-                                                                                                item
-                                                                                                    .student
-                                                                                                    .id,
-                                                                                                status,
-                                                                                            )
-                                                                                        }
-                                                                                        className={`rounded-md border px-2.5 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                                                                                            draftStatus ===
-                                                                                            status
-                                                                                                ? 'border-primary bg-primary text-primary-foreground'
-                                                                                                : 'border-input bg-background hover:bg-accent'
-                                                                                        }`}
-                                                                                    >
-                                                                                        {
-                                                                                            ATTENDANCE_STATUS_LABELS[
+                                                                    {canManage && (
+                                                                        <td className="w-[240px] min-w-[230px] whitespace-nowrap py-3 pr-4">
+                                                                            <div className="inline-flex flex-nowrap items-center gap-1.5">
+                                                                                {STATUS_OPTIONS.map(
+                                                                                    (
+                                                                                        status,
+                                                                                    ) => (
+                                                                                        <button
+                                                                                            key={
                                                                                                 status
-                                                                                            ]
-                                                                                        }
-                                                                                    </button>
-                                                                                ),
-                                                                            )}
-                                                                        </div>
-                                                                    </td>
+                                                                                            }
+                                                                                            type="button"
+                                                                                            onClick={() =>
+                                                                                                updateStudentStatus(
+                                                                                                    item
+                                                                                                        .student
+                                                                                                        .id,
+                                                                                                    status,
+                                                                                                )
+                                                                                            }
+                                                                                            className={`shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                                                                                                draftStatus ===
+                                                                                                status
+                                                                                                    ? 'border-primary bg-primary text-primary-foreground shadow-2xs'
+                                                                                                    : 'border-input bg-background hover:bg-accent'
+                                                                                            }`}
+                                                                                        >
+                                                                                            {
+                                                                                                ATTENDANCE_STATUS_LABELS[
+                                                                                                    status
+                                                                                                ]
+                                                                                            }
+                                                                                        </button>
+                                                                                    ),
+                                                                                )}
+                                                                            </div>
+                                                                        </td>
+                                                                    )}
                                                                     <td className="py-3">
-                                                                        <Input
-                                                                            value={
-                                                                                draftNotes
-                                                                            }
-                                                                            onChange={(
-                                                                                e,
-                                                                            ) =>
-                                                                                updateStudentNotes(
-                                                                                    item
-                                                                                        .student
-                                                                                        .id,
-                                                                                    e
-                                                                                        .target
-                                                                                        .value,
-                                                                                )
-                                                                            }
-                                                                            placeholder="Catatan (misal izin/sakit)"
-                                                                            className="h-8 min-w-[180px]"
-                                                                            disabled={
-                                                                                !canManage
-                                                                            }
-                                                                        />
+                                                                        {canManage ? (
+                                                                            <Input
+                                                                                value={
+                                                                                    draftNotes
+                                                                                }
+                                                                                onChange={(
+                                                                                    e,
+                                                                                ) =>
+                                                                                    updateStudentNotes(
+                                                                                        item
+                                                                                            .student
+                                                                                            .id,
+                                                                                        e
+                                                                                            .target
+                                                                                            .value,
+                                                                                    )
+                                                                                }
+                                                                                placeholder="Catatan (misal izin/sakit)"
+                                                                                className="h-8 min-w-[180px]"
+                                                                            />
+                                                                        ) : (
+                                                                            <span className="text-xs text-muted-foreground">
+                                                                                {item
+                                                                                    .record
+                                                                                    ?.notes ||
+                                                                                    '-'}
+                                                                            </span>
+                                                                        )}
                                                                     </td>
                                                                 </tr>
                                                             );

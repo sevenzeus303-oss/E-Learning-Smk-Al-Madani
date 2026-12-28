@@ -366,8 +366,8 @@ export default function ProfilIndex() {
                             <Info className="mt-0.5 size-4 shrink-0 text-sky-600" />
                             <span>
                                 Pastikan alamat email aktif dan valid agar
-                                selalu dapat menerima notifikasi sistem
-                                pembelajaran.
+                                selalu dapat menerima notifikasi sistem absensi
+                                sekolah.
                             </span>
                         </div>
 

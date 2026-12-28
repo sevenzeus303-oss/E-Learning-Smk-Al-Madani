@@ -10,7 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
-use ZipArchive;
+use Tests\Unit\AttendanceRecapExporterTest;
 
 class AttendanceRecapTest extends TestCase
 {
@@ -118,17 +118,11 @@ class AttendanceRecapTest extends TestCase
         $response->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
         $content = $response->getContent();
+        $this->assertIsString($content);
         $this->assertStringStartsWith('PK', $content);
 
-        $path = tempnam(sys_get_temp_dir(), 'recap-test-');
-        file_put_contents($path, $content);
-
-        $zip = new ZipArchive;
-        $this->assertTrue($zip->open($path) === true);
-
-        $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
-        $zip->close();
-        unlink($path);
+        $entries = AttendanceRecapExporterTest::extractZipEntries($content);
+        $sheet = $entries['xl/worksheets/sheet1.xml'] ?? null;
 
         $this->assertIsString($sheet);
         $this->assertStringContainsString('REKAP ABSENSI', $sheet);

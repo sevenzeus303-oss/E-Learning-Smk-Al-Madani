@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
+    AlertTriangle,
     BookOpen,
     CalendarDays,
     ClipboardCheck,
@@ -36,6 +37,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { getValidIdentityNumber } from '@/lib/identity';
 import accounts from '@/routes/teacher/accounts';
 import teacherClassrooms from '@/routes/teacher/classrooms';
 
@@ -108,6 +110,12 @@ type AccountForm = {
     identity_number: string;
     password: string;
 };
+
+type ConfirmDialogState =
+    | { type: 'reset-password'; account: Account }
+    | { type: 'delete'; account: Account }
+    | { type: 'self-delete-blocked'; account: Account }
+    | null;
 
 const emptyForm: AccountForm = {
     name: '',
@@ -218,6 +226,9 @@ export default function TeacherAccountsIndex({
     const [editing, setEditing] = useState<Account | null>(null);
     const [search, setSearch] = useState(filters.q ?? '');
     const [roleFilter, setRoleFilter] = useState<string>(filters.role ?? 'all');
+    const [confirmDialog, setConfirmDialog] =
+        useState<ConfirmDialogState>(null);
+    const [confirmProcessing, setConfirmProcessing] = useState(false);
 
     const {
         data,
@@ -258,7 +269,9 @@ export default function TeacherAccountsIndex({
             name: account.name,
             email: account.email,
             role: account.role,
-            identity_number: account.identity_number ?? '',
+            identity_number:
+                getValidIdentityNumber(account.role, account.identity_number) ??
+                '',
             password: '',
         });
         clearErrors();
@@ -286,47 +299,59 @@ export default function TeacherAccountsIndex({
         post(accounts.store.url(), options);
     };
 
-    const handleDelete = (account: Account) => {
+    const requestDelete = (account: Account) => {
         if (account.id === currentUserId) {
-            window.alert('Akun sendiri tidak dapat dihapus.');
+            setConfirmDialog({ type: 'self-delete-blocked', account });
 
             return;
         }
 
-        const confirmed = window.confirm(
-            `Hapus akun "${account.name}"? Semua data kelas, absensi, tugas, dan kuis milik akun ini juga akan terhapus. Tindakan ini tidak dapat dibatalkan.`,
-        );
-
-        if (!confirmed) {
-            return;
-        }
-
-        router.delete(accounts.destroy.url(account.id), {
-            preserveScroll: true,
-        });
+        setConfirmDialog({ type: 'delete', account });
     };
 
-    const handleResetPassword = (account: Account) => {
-        const confirmed = window.confirm(
-            `Reset password akun "${account.name}" menjadi "password"?`,
-        );
+    const requestResetPassword = (account: Account) => {
+        setConfirmDialog({ type: 'reset-password', account });
+    };
 
-        if (!confirmed) {
+    const executeConfirmedAction = () => {
+        if (!confirmDialog || confirmDialog.type === 'self-delete-blocked') {
+            setConfirmDialog(null);
+
+            return;
+        }
+
+        setConfirmProcessing(true);
+
+        if (confirmDialog.type === 'delete') {
+            router.delete(accounts.destroy.url(confirmDialog.account.id), {
+                preserveScroll: true,
+                onFinish: () => {
+                    setConfirmProcessing(false);
+                    setConfirmDialog(null);
+                },
+            });
+
             return;
         }
 
         router.post(
-            accounts.resetPassword.url(account.id),
+            accounts.resetPassword.url(confirmDialog.account.id),
             {},
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onFinish: () => {
+                    setConfirmProcessing(false);
+                    setConfirmDialog(null);
+                },
+            },
         );
     };
 
-    const identityLabel = data.role === 'teacher' ? 'NIP / NUPTK' : 'NIS';
+    const identityLabel = data.role === 'teacher' ? 'NUPTK' : 'NIS';
 
     return (
         <>
-            <Head title="Kelola Akun | E-Learning SMKS Al-Madani" />
+            <Head title="Kelola Akun | Portal Absensi SMKS Al-Madani" />
 
             <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
@@ -415,7 +440,7 @@ export default function TeacherAccountsIndex({
                         <Input
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Cari nama, email, NIP, atau NIS..."
+                            placeholder="Cari nama, email, NUPTK, atau NIS..."
                             className="pl-9"
                         />
                     </div>
@@ -450,7 +475,7 @@ export default function TeacherAccountsIndex({
                                 <tr>
                                     <th className="px-4 py-3">Akun</th>
                                     <th className="px-4 py-3">Peran</th>
-                                    <th className="px-4 py-3">NIP / NIS</th>
+                                    <th className="px-4 py-3">NUPTK / NIS</th>
                                     <th className="px-4 py-3">
                                         Mata Pelajaran
                                     </th>
@@ -472,127 +497,146 @@ export default function TeacherAccountsIndex({
                                         </td>
                                     </tr>
                                 ) : (
-                                    paginatedAccounts.data.map((account) => (
-                                        <tr
-                                            key={account.id}
-                                            className="transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
-                                        >
-                                            <td className="px-4 py-3">
-                                                <div className="font-semibold text-slate-800 dark:text-white">
-                                                    {account.name}
-                                                    {account.id ===
-                                                        currentUserId && (
-                                                        <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#1e40af] dark:bg-blue-950 dark:text-blue-300">
-                                                            Anda
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-                                                    <Mail className="size-3" />
-                                                    {account.email}
-                                                </div>
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <Badge
-                                                    variant="secondary"
-                                                    className={
-                                                        account.role ===
-                                                        'teacher'
-                                                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                                                            : 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
-                                                    }
-                                                >
-                                                    {roleLabel(account.role)}
-                                                </Badge>
-                                            </td>
-                                            <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                                                {account.identity_number ?? '-'}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                {account.role === 'teacher' ? (
-                                                    <SubjectBadges
-                                                        classrooms={
-                                                            account.taught_classrooms
-                                                        }
-                                                    />
-                                                ) : (
-                                                    <span className="text-xs text-slate-400">
-                                                        -
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <div className="flex flex-wrap gap-1.5">
-                                                    {account.is_attendance_coordinator && (
-                                                        <Badge
-                                                            variant="outline"
-                                                            className="border-sky-200 text-sky-700 dark:border-sky-900 dark:text-sky-300"
-                                                        >
-                                                            <ClipboardCheck className="size-3" />
-                                                            Koordinator Absensi
-                                                        </Badge>
-                                                    )}
-                                                    {account.is_schedule_manager && (
-                                                        <Badge
-                                                            variant="outline"
-                                                            className="border-indigo-200 text-indigo-700 dark:border-indigo-900 dark:text-indigo-300"
-                                                        >
-                                                            <CalendarDays className="size-3" />
-                                                            Pengelola Jadwal
-                                                        </Badge>
-                                                    )}
-                                                    {!account.is_attendance_coordinator &&
-                                                        !account.is_schedule_manager && (
-                                                            <span className="text-xs text-slate-400">
-                                                                -
+                                    paginatedAccounts.data.map((account) => {
+                                        const validIdentity =
+                                            getValidIdentityNumber(
+                                                account.role,
+                                                account.identity_number,
+                                            );
+
+                                        return (
+                                            <tr
+                                                key={account.id}
+                                                className="transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                                            >
+                                                <td className="px-4 py-3">
+                                                    <div className="font-semibold text-slate-800 dark:text-white">
+                                                        {account.name}
+                                                        {account.id ===
+                                                            currentUserId && (
+                                                            <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#1e40af] dark:bg-blue-950 dark:text-blue-300">
+                                                                Anda
                                                             </span>
                                                         )}
-                                                </div>
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <div className="flex items-center justify-end gap-1">
-                                                    <Button
-                                                        type="button"
-                                                        size="icon"
-                                                        variant="ghost"
-                                                        title="Edit akun"
-                                                        onClick={() =>
-                                                            openEdit(account)
+                                                    </div>
+                                                    <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                                        <Mail className="size-3" />
+                                                        {account.email}
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <Badge
+                                                        variant="secondary"
+                                                        className={
+                                                            account.role ===
+                                                            'teacher'
+                                                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                                                                : 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
                                                         }
                                                     >
-                                                        <Pencil className="size-4" />
-                                                    </Button>
-                                                    <Button
-                                                        type="button"
-                                                        size="icon"
-                                                        variant="ghost"
-                                                        title="Reset password"
-                                                        onClick={() =>
-                                                            handleResetPassword(
-                                                                account,
-                                                            )
-                                                        }
-                                                    >
-                                                        <KeyRound className="size-4" />
-                                                    </Button>
-                                                    <Button
-                                                        type="button"
-                                                        size="icon"
-                                                        variant="ghost"
-                                                        title="Hapus akun"
-                                                        className="text-rose-600 hover:text-rose-700"
-                                                        onClick={() =>
-                                                            handleDelete(
-                                                                account,
-                                                            )
-                                                        }
-                                                    >
-                                                        <Trash2 className="size-4" />
-                                                    </Button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))
+                                                        {roleLabel(
+                                                            account.role,
+                                                        )}
+                                                    </Badge>
+                                                </td>
+                                                <td className="px-4 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">
+                                                    {validIdentity ?? '-'}
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    {account.role ===
+                                                    'teacher' ? (
+                                                        <SubjectBadges
+                                                            classrooms={
+                                                                account.taught_classrooms
+                                                            }
+                                                        />
+                                                    ) : (
+                                                        <span className="text-xs text-slate-400">
+                                                            -
+                                                        </span>
+                                                    )}
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {account.is_attendance_coordinator && (
+                                                            <Badge
+                                                                variant="outline"
+                                                                className="border-sky-200 text-sky-700 dark:border-sky-900 dark:text-sky-300"
+                                                            >
+                                                                <ClipboardCheck className="size-3" />
+                                                                Koordinator
+                                                                Absensi
+                                                            </Badge>
+                                                        )}
+                                                        {account.is_schedule_manager && (
+                                                            <Badge
+                                                                variant="outline"
+                                                                className="border-indigo-200 text-indigo-700 dark:border-indigo-900 dark:text-indigo-300"
+                                                            >
+                                                                <CalendarDays className="size-3" />
+                                                                Pengelola Jadwal
+                                                            </Badge>
+                                                        )}
+                                                        {!account.is_attendance_coordinator &&
+                                                            !account.is_schedule_manager && (
+                                                                <span className="text-xs text-slate-400">
+                                                                    -
+                                                                </span>
+                                                            )}
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <div className="flex items-center justify-end gap-1">
+                                                        <Button
+                                                            type="button"
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            title="Edit akun"
+                                                            onClick={() =>
+                                                                openEdit(
+                                                                    account,
+                                                                )
+                                                            }
+                                                        >
+                                                            <Pencil className="size-4" />
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            title="Reset password"
+                                                            onClick={() =>
+                                                                requestResetPassword(
+                                                                    account,
+                                                                )
+                                                            }
+                                                        >
+                                                            <KeyRound className="size-4" />
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            title={
+                                                                account.id ===
+                                                                currentUserId
+                                                                    ? 'Akun sendiri tidak dapat dihapus'
+                                                                    : 'Hapus akun'
+                                                            }
+                                                            className="text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
+                                                            onClick={() =>
+                                                                requestDelete(
+                                                                    account,
+                                                                )
+                                                            }
+                                                        >
+                                                            <Trash2 className="size-4" />
+                                                        </Button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
                                 )}
                             </tbody>
                         </table>
@@ -637,6 +681,7 @@ export default function TeacherAccountsIndex({
                 </div>
             </div>
 
+            {/* Add / Edit Account Modal */}
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="max-w-lg">
                     <form onSubmit={handleSubmit}>
@@ -731,8 +776,8 @@ export default function TeacherAccountsIndex({
                                         }
                                         placeholder={
                                             data.role === 'teacher'
-                                                ? 'NUPTK / NIP'
-                                                : 'NIS'
+                                                ? 'Masukkan NUPTK (opsional)'
+                                                : 'Masukkan NIS'
                                         }
                                     />
                                     <InputError
@@ -856,6 +901,119 @@ export default function TeacherAccountsIndex({
                             </Button>
                         </DialogFooter>
                     </form>
+                </DialogContent>
+            </Dialog>
+
+            {/* Internal Confirmation Modal (Reset Password & Delete Account) */}
+            <Dialog
+                open={confirmDialog !== null}
+                onOpenChange={(nextOpen) => {
+                    if (!nextOpen && !confirmProcessing) {
+                        setConfirmDialog(null);
+                    }
+                }}
+            >
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <div
+                            className={`mb-2 flex size-10 items-center justify-center rounded-xl ${
+                                confirmDialog?.type === 'reset-password'
+                                    ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300'
+                                    : 'bg-rose-100 text-rose-600 dark:bg-rose-950/70 dark:text-rose-300'
+                            }`}
+                        >
+                            {confirmDialog?.type === 'reset-password' ? (
+                                <KeyRound className="size-5" />
+                            ) : (
+                                <AlertTriangle className="size-5" />
+                            )}
+                        </div>
+                        <DialogTitle>
+                            {confirmDialog?.type === 'reset-password'
+                                ? 'Reset Password Akun?'
+                                : confirmDialog?.type === 'self-delete-blocked'
+                                  ? 'Tidak Dapat Menghapus Akun Sendiri'
+                                  : 'Hapus Akun Pengguna?'}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {confirmDialog?.type === 'reset-password' ? (
+                                <>
+                                    Password akun{' '}
+                                    <strong>
+                                        {confirmDialog.account.name}
+                                    </strong>{' '}
+                                    ({confirmDialog.account.email}) akan diatur
+                                    ulang ke password bawaan{' '}
+                                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-800 dark:bg-slate-800 dark:text-slate-100">
+                                        password
+                                    </code>
+                                    .
+                                </>
+                            ) : confirmDialog?.type ===
+                              'self-delete-blocked' ? (
+                                <>
+                                    Akun{' '}
+                                    <strong>
+                                        {confirmDialog.account.name}
+                                    </strong>{' '}
+                                    sedang digunakan pada sesi aktif ini dan
+                                    tidak dapat dihapus sendiri.
+                                </>
+                            ) : (
+                                <>
+                                    Anda yakin ingin menghapus akun{' '}
+                                    <strong>
+                                        {confirmDialog?.account.name}
+                                    </strong>
+                                    ? Seluruh data jadwal dan riwayat absensi
+                                    terkait akun ini juga akan ikut terhapus.
+                                    Tindakan ini tidak dapat dibatalkan.
+                                </>
+                            )}
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <DialogFooter className="gap-2 sm:gap-2">
+                        {confirmDialog?.type === 'self-delete-blocked' ? (
+                            <Button
+                                type="button"
+                                onClick={() => setConfirmDialog(null)}
+                            >
+                                Mengerti
+                            </Button>
+                        ) : (
+                            <>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={confirmProcessing}
+                                    onClick={() => setConfirmDialog(null)}
+                                >
+                                    Batal
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant={
+                                        confirmDialog?.type === 'delete'
+                                            ? 'destructive'
+                                            : 'default'
+                                    }
+                                    className={
+                                        confirmDialog?.type === 'reset-password'
+                                            ? 'bg-[#1e40af] text-white hover:bg-[#1e3a8a]'
+                                            : undefined
+                                    }
+                                    disabled={confirmProcessing}
+                                    onClick={executeConfirmedAction}
+                                >
+                                    {confirmProcessing && <Spinner />}
+                                    {confirmDialog?.type === 'reset-password'
+                                        ? 'Ya, Reset Password'
+                                        : 'Ya, Hapus Akun'}
+                                </Button>
+                            </>
+                        )}
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </>

@@ -17,6 +17,7 @@ import { NisBarcodeCard } from '@/components/nis-barcode';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { getValidIdentityNumber } from '@/lib/identity';
 import profil from '@/routes/profil';
 import studentAttendance from '@/routes/student/attendance';
 import studentClassrooms from '@/routes/student/classrooms';
@@ -81,7 +82,11 @@ export default function Dashboard(props: Props) {
     const isScheduleManager = isTeacher && Boolean(user?.is_schedule_manager);
     const canRecap =
         isTeacher && (isCoordinator || Boolean(user?.homeroom_class_code));
-    const idLabel = isTeacher ? 'NIP' : 'NIS';
+    const idLabel = isTeacher ? 'NUPTK' : 'NIS';
+    const validIdentity = getValidIdentityNumber(
+        user?.role,
+        user?.identity_number,
+    );
 
     return (
         <>
@@ -108,9 +113,7 @@ export default function Dashboard(props: Props) {
                                 <span className="inline-flex items-center gap-1">
                                     <IdCard className="size-3.5" />
                                     {idLabel}:{' '}
-                                    <strong>
-                                        {user?.identity_number ?? user?.id}
-                                    </strong>
+                                    <strong>{validIdentity ?? '-'}</strong>
                                 </span>
                             </div>
                         </div>

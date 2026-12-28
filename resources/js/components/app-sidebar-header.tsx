@@ -10,6 +10,7 @@ import {
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useInitials } from '@/hooks/use-initials';
+import { getValidIdentityNumber } from '@/lib/identity';
 import { logout } from '@/routes';
 import profil from '@/routes/profil';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
@@ -23,7 +24,11 @@ export function AppSidebarHeader(_props: {
 
     const user = auth.user;
     const isTeacher = user?.role === 'teacher';
-    const idLabel = isTeacher ? 'NIP' : 'NIS';
+    const idLabel = isTeacher ? 'NUPTK' : 'NIS';
+    const validIdentity = getValidIdentityNumber(
+        user?.role,
+        user?.identity_number,
+    );
 
     const toggleTheme = () => {
         updateAppearance(resolvedAppearance === 'dark' ? 'light' : 'dark');
@@ -71,10 +76,11 @@ export function AppSidebarHeader(_props: {
                                     <div className="text-xs font-bold text-slate-800 uppercase dark:text-white">
                                         {user.name}
                                     </div>
-                                    <div className="text-right text-[10px] font-medium text-slate-400">
-                                        {idLabel}{' '}
-                                        {user.identity_number ?? user.id}
-                                    </div>
+                                    {validIdentity && (
+                                        <div className="text-right text-[10px] font-medium text-slate-400">
+                                            {idLabel} {validIdentity}
+                                        </div>
+                                    )}
                                 </div>
                                 <div className="flex size-8 items-center justify-center rounded-lg bg-[#1e40af] text-xs font-bold text-white">
                                     {getInitials(user.name)}
