@@ -1,13 +1,11 @@
 import { Head, Link } from '@inertiajs/react';
 import {
     BookOpen,
-    Building2,
     Calendar,
     CalendarDays,
     CheckCircle2,
     Clock,
     GraduationCap,
-    Hash,
     Monitor,
     Printer,
     ScanBarcode,
@@ -33,7 +31,7 @@ type ScheduleSlot = {
     classroom: ClassroomSummary;
 };
 
-type ScheduleGroup = {
+type ScheduleSubject = {
     key: string;
     name: string;
     classCode: string | null;
@@ -43,6 +41,11 @@ type ScheduleGroup = {
     slots: ScheduleSlot[];
     totalCredits: number;
     primary: ClassroomSummary;
+};
+
+type ScheduleDay = {
+    day: string;
+    subjects: ScheduleSubject[];
 };
 
 const PRACTICE_SUBJECTS = ['DDPK'];
@@ -63,39 +66,21 @@ const DAY_ORDER: Record<string, number> = {
     Minggu: 7,
 };
 
+function dayOrder(day: string): number {
+    const normalized = day.charAt(0).toUpperCase() + day.slice(1).toLowerCase();
+
+    return DAY_ORDER[normalized] ?? 99;
+}
+
 function slotSort(a: ScheduleSlot, b: ScheduleSlot): number {
-    return (
-        (DAY_ORDER[a.day] ?? 99) - (DAY_ORDER[b.day] ?? 99) ||
-        a.start.localeCompare(b.start)
-    );
+    return dayOrder(a.day) - dayOrder(b.day) || a.start.localeCompare(b.start);
 }
 
-function timeToMinutes(value: string): number {
-    const [hours, minutes] = value.split(':').map(Number);
-
-    return (hours || 0) * 60 + (minutes || 0);
-}
-
-function pickTodayPrimary(slots: ScheduleSlot[]): ScheduleSlot {
-    const now = new Date();
-    const nowMinutes = now.getHours() * 60 + now.getMinutes();
-
-    return (
-        slots.find(
-            (slot) =>
-                nowMinutes >= timeToMinutes(slot.start) &&
-                nowMinutes <= timeToMinutes(slot.end),
-        ) ??
-        slots.find((slot) => timeToMinutes(slot.start) >= nowMinutes) ??
-        slots[slots.length - 1]
-    );
-}
-
-function buildScheduleGroups(
+function buildScheduleDays(
     classrooms: ClassroomSummary[],
     filter: (day: string) => boolean,
-): ScheduleGroup[] {
-    const groups = new Map<string, ScheduleGroup>();
+): ScheduleDay[] {
+    const dayMap = new Map<string, Map<string, ScheduleSubject>>();
 
     for (const classroom of classrooms) {
         const rawSlots =
@@ -119,50 +104,75 @@ function buildScheduleGroups(
             continue;
         }
 
-        const key = [
+        const subjectKey = [
             classroom.name,
             classroom.class_code ?? '',
             classroom.teacher?.id ?? classroom.teacher?.name ?? '',
         ].join('|');
 
-        let group = groups.get(key);
-
-        if (!group) {
-            group = {
-                key,
-                name: classroom.name,
-                classCode: classroom.class_code ?? null,
-                courseCode: classroom.course_code ?? null,
-                room: classroom.room ?? null,
-                teacherName: classroom.teacher?.name ?? '-',
-                slots: [],
-                totalCredits: 0,
-                primary: classroom,
-            };
-            groups.set(key, group);
-        }
-
         for (const [idx, slot] of matchingSlots.entries()) {
-            group.slots.push({
-                id: `${classroom.id}-${slot.day_of_week}-${slot.start_time}-${idx}`,
-                day: slot.day_of_week,
+            const day = slot.day_of_week;
+            let subjects = dayMap.get(day);
+
+            if (!subjects) {
+                subjects = new Map<string, ScheduleSubject>();
+                dayMap.set(day, subjects);
+            }
+
+            let subject = subjects.get(subjectKey);
+
+            if (!subject) {
+                subject = {
+                    key: subjectKey,
+                    name: classroom.name,
+                    classCode: classroom.class_code ?? null,
+                    courseCode: classroom.course_code ?? null,
+                    room: classroom.room ?? null,
+                    teacherName: classroom.teacher?.name ?? '-',
+                    slots: [],
+                    totalCredits: 0,
+                    primary: classroom,
+                };
+                subjects.set(subjectKey, subject);
+            }
+
+            subject.slots.push({
+                id: `${classroom.id}-${day}-${slot.start_time}-${idx}`,
+                day,
                 start: slot.start_time ?? '',
                 end: slot.end_time ?? '',
                 credits: classroom.credits ?? 1,
                 classroom,
             });
         }
-        group.totalCredits += classroom.credits ?? 1;
     }
 
-    return Array.from(groups.values())
-        .map((group) => {
-            group.slots.sort(slotSort);
-            group.primary = group.slots[0].classroom;
+    return Array.from(dayMap.entries())
+        .map(([day, subjects]) => ({
+            day,
+            subjects: Array.from(subjects.values())
+                .map((subject) => {
+                    subject.slots.sort(slotSort);
+                    subject.primary = subject.slots[0].classroom;
 
-            return group;
-        })
-        .sort((a, b) => slotSort(a.slots[0], b.slots[0]));
+                    const uniqueClassrooms = new Map(
+                        subject.slots.map((slot) => [
+                            slot.classroom.id,
+                            slot.classroom,
+                        ]),
+                    );
+                    subject.totalCredits = Array.from(
+                        uniqueClassrooms.values(),
+                    ).reduce(
+                        (total, classroom) => total + (classroom.credits ?? 1),
+                        0,
+                    );
+
+                    return subject;
+                })
+                .sort((a, b) => slotSort(a.slots[0], b.slots[0])),
+        }))
+        .sort((a, b) => dayOrder(a.day) - dayOrder(b.day));
 }
 
 export default function StudentClassroomsIndex({
@@ -178,18 +188,21 @@ export default function StudentClassroomsIndex({
 
     const isToday = (day: string) =>
         day.toLowerCase() === todayDay.toLowerCase();
-    const todayGroups = buildScheduleGroups(classrooms, isToday);
-    todayGroups.forEach((group) => {
-        group.primary = pickTodayPrimary(group.slots).classroom;
-    });
-    const otherGroups = buildScheduleGroups(classrooms, (day) => !isToday(day));
+
+    const todayDays = buildScheduleDays(classrooms, isToday);
+    const otherDays = buildScheduleDays(classrooms, (day) => !isToday(day));
+    const todaySubjectCount = todayDays[0]?.subjects.length ?? 0;
+    const otherSubjectCount = otherDays.reduce(
+        (total, day) => total + day.subjects.length,
+        0,
+    );
 
     return (
         <>
             <Head title="Jadwal Mata Pelajaran | Sistem Absensi SMK Al-Madani" />
 
             <div className="flex flex-1 flex-col gap-7 p-4 sm:p-6">
-                {/* Page Header (Screenshot 3) */}
+                {/* Page Header */}
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <div className="flex items-center gap-2.5">
@@ -223,7 +236,7 @@ export default function StudentClassroomsIndex({
                     </div>
                 </div>
 
-                {/* Section 1: Jadwal Mata Pelajaran Hari Ini (Purple Cards) */}
+                {/* Section 1: Jadwal Hari Ini */}
                 <section className="space-y-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
@@ -233,29 +246,30 @@ export default function StudentClassroomsIndex({
                             </h2>
                         </div>
                         <span className="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white">
-                            {todayGroups.length} Mata Pelajaran
+                            {todaySubjectCount} Mata Pelajaran
                         </span>
                     </div>
 
-                    {todayGroups.length === 0 ? (
+                    {todayDays.length === 0 ? (
                         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
                             Tidak ada jadwal mata pelajaran yang terjadwal pada
                             hari {todayDay}.
                         </div>
                     ) : (
-                        <div className="grid gap-6 lg:grid-cols-2">
-                            {todayGroups.map((group) => (
-                                <ScheduleCard
-                                    key={group.key}
-                                    group={group}
+                        <div className="space-y-5">
+                            {todayDays.map((day) => (
+                                <DayScheduleCard
+                                    key={day.day}
+                                    dayGroup={day}
                                     isToday
+                                    showAttendanceButton
                                 />
                             ))}
                         </div>
                     )}
                 </section>
 
-                {/* Section 2: Jadwal Mata Pelajaran Hari Lainnya (Royal-Blue Cards) */}
+                {/* Section 2: Jadwal Hari Lainnya */}
                 <section className="space-y-4 border-t border-slate-200 pt-6 dark:border-slate-800">
                     <div className="flex items-center justify-between">
                         <div>
@@ -271,20 +285,20 @@ export default function StudentClassroomsIndex({
                             </p>
                         </div>
                         <span className="rounded-full bg-rose-600 px-3 py-1 text-[11px] font-bold text-white">
-                            {otherGroups.length} Mata Pelajaran
+                            {otherSubjectCount} Mata Pelajaran
                         </span>
                     </div>
 
-                    {otherGroups.length === 0 ? (
+                    {otherDays.length === 0 ? (
                         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
                             Belum ada jadwal mata pelajaran di hari lainnya.
                         </div>
                     ) : (
-                        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                            {otherGroups.map((group) => (
-                                <ScheduleCard
-                                    key={group.key}
-                                    group={group}
+                        <div className="space-y-5">
+                            {otherDays.map((day) => (
+                                <DayScheduleCard
+                                    key={day.day}
+                                    dayGroup={day}
                                     isToday={false}
                                 />
                             ))}
@@ -296,26 +310,26 @@ export default function StudentClassroomsIndex({
     );
 }
 
-function ScheduleCard({
-    group,
+function DayScheduleCard({
+    dayGroup,
     isToday,
+    showAttendanceButton = false,
 }: {
-    group: ScheduleGroup;
+    dayGroup: ScheduleDay;
     isToday: boolean;
+    showAttendanceButton?: boolean;
 }) {
-    const days = Array.from(new Set(group.slots.map((slot) => slot.day)));
-    const dayLabel = days.length === 1 ? days[0] : `${days.length} Hari`;
-    const isPractice = isPracticeSubject(group.name);
-
-    const renderSlot = (slot: ScheduleSlot) => (
-        <span key={slot.id}>
-            {slot.start}-{slot.end}
-        </span>
+    const classCodes = Array.from(
+        new Set(
+            dayGroup.subjects
+                .map((subject) => subject.classCode)
+                .filter((code): code is string => Boolean(code)),
+        ),
     );
 
     return (
-        <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
-            {/* Colored Header (Purple for Today, Royal Blue for Other Days) */}
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            {/* Day Header */}
             <div
                 className={`p-5 text-white ${
                     isToday
@@ -325,11 +339,7 @@ function ScheduleCard({
             >
                 <div className="flex items-center justify-between gap-2">
                     <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase">
-                        {isPractice
-                            ? 'Kelas Praktek'
-                            : isToday
-                              ? 'Kelas Gabung'
-                              : 'Kelas Teori'}
+                        {isToday ? 'Jadwal Hari Ini' : 'Jadwal Harian'}
                     </span>
                     {isToday ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[11px] font-bold text-white">
@@ -339,129 +349,114 @@ function ScheduleCard({
                     ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#1e40af]">
                             <Calendar className="size-3" />
-                            {dayLabel}
+                            {dayGroup.day}
                         </span>
                     )}
                 </div>
 
-                <h3 className="mt-3 text-base font-extrabold tracking-tight uppercase sm:text-lg">
-                    {group.name}
-                </h3>
-                <div className="mt-1 flex items-center gap-1.5 text-xs text-white/90">
-                    <GraduationCap className="size-3.5" />
-                    <span>Kelas: {group.classCode ?? '-'}</span>
-                </div>
-            </div>
-
-            {/* Metadata Rows */}
-            <div className="divide-y divide-slate-100 px-5 py-2 text-xs dark:divide-slate-800">
-                <div className="flex items-start justify-between gap-3 py-2.5">
-                    <span className="flex shrink-0 items-center gap-2 text-slate-500">
-                        <Clock className="size-3.5 text-slate-400" />
-                        {isToday ? 'Waktu:' : 'Hari & Jam:'}
-                    </span>
-                    {isToday ? (
-                        <span className="flex flex-wrap justify-end gap-x-1.5 gap-y-1 font-bold text-emerald-600">
-                            {group.slots.map((slot, index) => (
-                                <span key={slot.id}>
-                                    {index > 0 && (
-                                        <span className="mr-1 text-slate-300">
-                                            •
-                                        </span>
-                                    )}
-                                    {renderSlot(slot)}
+                <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                        <h3 className="text-lg font-extrabold tracking-tight uppercase sm:text-xl">
+                            {dayGroup.day}
+                        </h3>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/90">
+                            <span className="flex items-center gap-1.5">
+                                <BookOpen className="size-3.5" />
+                                {dayGroup.subjects.length} Mata Pelajaran
+                            </span>
+                            {classCodes.length > 0 && (
+                                <span className="flex items-center gap-1.5">
+                                    <GraduationCap className="size-3.5" />
+                                    Kelas: {classCodes.join(', ')}
                                 </span>
-                            ))}
-                        </span>
-                    ) : (
-                        <div className="flex flex-col items-end gap-1 font-bold text-emerald-600">
-                            {days.map((day) => (
-                                <div
-                                    key={day}
-                                    className="flex flex-wrap items-center justify-end gap-x-1.5"
-                                >
-                                    <span className="text-slate-500">
-                                        {day},
-                                    </span>
-                                    {group.slots
-                                        .filter((slot) => slot.day === day)
-                                        .map((slot, index) => (
-                                            <span key={slot.id}>
-                                                {index > 0 && (
-                                                    <span className="mr-1 text-slate-300">
-                                                        •
-                                                    </span>
-                                                )}
-                                                {renderSlot(slot)}
-                                            </span>
-                                        ))}
-                                </div>
-                            ))}
+                            )}
                         </div>
-                    )}
-                </div>
-
-                <div className="flex items-center justify-between py-2.5">
-                    <span className="flex items-center gap-2 text-slate-500">
-                        <User className="size-3.5 text-slate-400" />
-                        Guru:
-                    </span>
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
-                        {group.teacherName}
-                    </span>
-                </div>
-
-                <div className="flex items-center justify-between py-2.5">
-                    <span className="flex items-center gap-2 text-slate-500">
-                        <Hash className="size-3.5 text-slate-400" />
-                        Kode Mapel:
-                    </span>
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
-                        {group.courseCode ?? group.primary.id}
-                    </span>
-                </div>
-
-                <div className="flex items-center justify-between py-2.5">
-                    <span className="flex items-center gap-2 text-slate-500">
-                        <BookOpen className="size-3.5 text-slate-400" />
-                        Jam Pelajaran:
-                    </span>
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
-                        {group.totalCredits} JP
-                    </span>
-                </div>
-
-                <div className="flex items-center justify-between py-2.5">
-                    <span className="flex items-center gap-2 text-slate-500">
-                        <Monitor className="size-3.5 text-slate-400" />
-                        Ruang:
-                    </span>
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
-                        {group.room ?? '-'}
-                    </span>
-                </div>
-
-                <div className="flex items-center justify-between py-2.5">
-                    <span className="flex items-center gap-2 text-slate-500">
-                        <Building2 className="size-3.5 text-slate-400" />
-                        Sekolah:
-                    </span>
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
-                        SMK Al-Madani
-                    </span>
+                    </div>
                 </div>
             </div>
 
-            {/* Action Button */}
-            <div className="mt-auto px-5 pt-2 pb-5">
-                <Link
-                    href={studentAttendance.index()}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#168a53] py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#137546]"
-                >
-                    <ScanBarcode className="size-4" />
-                    Tunjukkan Barcode Absensi
-                </Link>
-            </div>
+            {/* Subject List */}
+            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                {dayGroup.subjects.map((subject) => {
+                    const isPractice = isPracticeSubject(subject.name);
+
+                    return (
+                        <li
+                            key={subject.key}
+                            className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-center md:justify-between"
+                        >
+                            <div className="flex items-start gap-4">
+                                <div className="w-28 shrink-0">
+                                    <div className="space-y-0.5 text-xs font-bold text-emerald-600">
+                                        {subject.slots.map((slot) => (
+                                            <div key={slot.id}>
+                                                {slot.start}-{slot.end}
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="mt-1 text-[10px] font-semibold text-slate-400">
+                                        {subject.totalCredits} JP
+                                    </div>
+                                </div>
+
+                                <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <h4 className="text-sm font-extrabold tracking-tight text-slate-800 uppercase dark:text-white">
+                                            {subject.name}
+                                        </h4>
+                                        <span
+                                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                                isPractice
+                                                    ? 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300'
+                                                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                                            }`}
+                                        >
+                                            {isPractice
+                                                ? 'Kelas Praktek'
+                                                : isToday
+                                                  ? 'Kelas Gabung'
+                                                  : 'Kelas Teori'}
+                                        </span>
+                                    </div>
+                                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                                        <span>
+                                            Kode:{' '}
+                                            {subject.courseCode ??
+                                                subject.primary.id}
+                                        </span>
+                                        <span>
+                                            Kelas: {subject.classCode ?? '-'}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="flex shrink-0 flex-col gap-1 pl-32 text-[11px] text-slate-600 md:items-end md:pl-0 md:text-right dark:text-slate-300">
+                                <span className="flex items-center gap-1.5 font-semibold">
+                                    <User className="size-3.5 text-slate-400" />
+                                    {subject.teacherName}
+                                </span>
+                                <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                                    <Monitor className="size-3.5 text-slate-400" />
+                                    {subject.room ?? '-'}
+                                </span>
+                            </div>
+                        </li>
+                    );
+                })}
+            </ul>
+
+            {showAttendanceButton && (
+                <div className="px-5 pt-2 pb-5">
+                    <Link
+                        href={studentAttendance.index()}
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#168a53] py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#137546]"
+                    >
+                        <ScanBarcode className="size-4" />
+                        Tunjukkan Barcode Absensi
+                    </Link>
+                </div>
+            )}
         </div>
     );
 }
