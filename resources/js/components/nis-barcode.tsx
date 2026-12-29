@@ -9,7 +9,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { encodeCode128 } from '@/lib/code128';
+import qrcode from 'qrcode-generator';
 
 type NisBarcodeCardProps = {
     nis: string | null | undefined;
@@ -18,43 +18,60 @@ type NisBarcodeCardProps = {
     compact?: boolean;
 };
 
-function BarcodeSvg({
+function QrCodeSvg({
     value,
-    barHeight = 84,
-    className = 'w-full max-w-md',
+    className = 'w-full max-w-xs',
 }: {
     value: string;
-    barHeight?: number;
     className?: string;
 }) {
-    const encoded = useMemo(() => encodeCode128(value, 14), [value]);
+    const qr = useMemo(() => {
+        const code = qrcode(0, 'M');
+        code.addData(value, /^\d+$/.test(value) ? 'Numeric' : 'Byte');
+        code.make();
 
-    if (encoded.bars.length === 0) {
+        const moduleCount = code.getModuleCount();
+        const quietZone = 4;
+        const viewSize = moduleCount + quietZone * 2;
+        const cells: Array<{ row: number; col: number }> = [];
+
+        for (let row = 0; row < moduleCount; row += 1) {
+            for (let col = 0; col < moduleCount; col += 1) {
+                if (code.isDark(row, col)) {
+                    cells.push({ row: row + quietZone, col: col + quietZone });
+                }
+            }
+        }
+
+        return { viewSize, cells };
+    }, [value]);
+
+    if (qr.cells.length === 0) {
         return null;
     }
 
     return (
         <svg
-            viewBox={`0 0 ${encoded.totalModules} ${barHeight}`}
+            viewBox={`0 0 ${qr.viewSize} ${qr.viewSize}`}
             className={className}
             role="img"
-            aria-label={`Barcode NIS ${value}`}
+            aria-label={`QR Code NIS ${value}`}
             shapeRendering="crispEdges"
         >
             <rect
                 x={0}
                 y={0}
-                width={encoded.totalModules}
-                height={barHeight}
+                width={qr.viewSize}
+                height={qr.viewSize}
                 fill="#ffffff"
             />
-            {encoded.bars.map((bar) => (
+            {qr.cells.map(({ row, col }) => (
                 <rect
-                    key={bar.x}
-                    x={bar.x}
-                    y={6}
-                    width={bar.width}
-                    height={barHeight - 12}
+                    key={`${row}-${col}`}
+                    x={col}
+                    y={row}
+                    width={1}
+                    height={1}
                     fill="#000000"
                 />
             ))}
@@ -147,10 +164,9 @@ export function NisBarcodeCard({
                                 </div>
 
                                 <div className="mt-5 w-full rounded-xl bg-white p-2">
-                                    <BarcodeSvg
+                                    <QrCodeSvg
                                         value={cleanNis}
-                                        barHeight={110}
-                                        className="mx-auto w-full max-w-md"
+                                        className="mx-auto w-full max-w-64"
                                     />
                                 </div>
 
@@ -187,11 +203,14 @@ export function NisBarcodeCard({
                     )}
                 </div>
 
-                <div className="mt-3 w-full max-w-sm bg-white">
-                    <BarcodeSvg
+                <div className="mt-3 w-full max-w-xs bg-white">
+                    <QrCodeSvg
                         value={cleanNis}
-                        barHeight={compact ? 74 : 92}
-                        className="mx-auto w-full"
+                        className={
+                            compact
+                                ? 'mx-auto w-full max-w-44'
+                                : 'mx-auto w-full max-w-56'
+                        }
                     />
                 </div>
 
@@ -199,7 +218,7 @@ export function NisBarcodeCard({
                     {cleanNis}
                 </div>
                 <div className="mt-0.5 text-[11px] text-slate-500">
-                    NIS Siswa • Barcode Code-128
+                    NIS Siswa • QR Code (2D)
                 </div>
             </div>
         </div>
