@@ -1,0 +1,340 @@
+<mxfile host="app.diagrams.net" agent="E-Learning ERD Generator" version="24.0.0" type="device" pages="1">
+  <diagram id="lrs-elearning" name="LRS E-Learning">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="table_users" value="&lt;span style=&quot;font-family:Arial;font-size:13px;font-weight:700&quot;&gt;users&lt;/span&gt; &lt;span style=&quot;font-weight:400;font-size:11px;opacity:.85&quot;&gt;— Pengguna&lt;/span&gt;" style="swimlane;whiteSpace=wrap;html=1;startSize=30;horizontal=1;rounded=1;arcSize=4;collapsible=0;container=1;fillColor=#1e3a8a;swimlaneFillColor=#ffffff;strokeColor=#1e3a8a;strokeWidth=1.5;fontColor=#ffffff;fontSize=13;fontStyle=1;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="60" width="320" height="414" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_id" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;&lt;span style=&quot;font-size:9px;font-weight:700;color:#b45309&quot;&gt;PK&lt;/span&gt; &lt;b&gt;&lt;u&gt;id&lt;/u&gt;&lt;/b&gt; &lt;span style=&quot;color:#64748b&quot;&gt;: bigint unsigned&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="30" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_name" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;name &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(255)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="54" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_email" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;&lt;span style=&quot;font-size:9px;font-weight:700;color:#047857&quot;&gt;UK&lt;/span&gt; email &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(255)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="78" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_role" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;role &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(255)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="102" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_identity_number" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;identity_number &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(50)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="126" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_homeroom_class_code" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;homeroom_class_code &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(40)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="150" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_email_verified_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;email_verified_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="174" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_password" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;password &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(255)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="198" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_two_factor_secret" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;two_factor_secret &lt;span style=&quot;color:#64748b&quot;&gt;: text&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="222" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_two_factor_recovery_codes" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;two_factor_recovery_codes &lt;span style=&quot;color:#64748b&quot;&gt;: text&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="246" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_two_factor_confirmed_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;two_factor_confirmed_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="270" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_remember_token" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;remember_token &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(100)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="294" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_created_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;created_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="318" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_updated_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;updated_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="342" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_is_attendance_coordinator" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;is_attendance_coordinator &lt;span style=&quot;color:#64748b&quot;&gt;: tinyint(1)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="366" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_users_is_schedule_manager" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;is_schedule_manager &lt;span style=&quot;color:#64748b&quot;&gt;: tinyint(1)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_users">
+          <mxGeometry x="0" y="390" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="table_classrooms" value="&lt;span style=&quot;font-family:Arial;font-size:13px;font-weight:700&quot;&gt;classrooms&lt;/span&gt; &lt;span style=&quot;font-weight:400;font-size:11px;opacity:.85&quot;&gt;— Kelas / Jadwal&lt;/span&gt;" style="swimlane;whiteSpace=wrap;html=1;startSize=30;horizontal=1;rounded=1;arcSize=4;collapsible=0;container=1;fillColor=#0f766e;swimlaneFillColor=#ffffff;strokeColor=#0f766e;strokeWidth=1.5;fontColor=#ffffff;fontSize=13;fontStyle=1;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="660" y="60" width="320" height="414" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_id" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;&lt;span style=&quot;font-size:9px;font-weight:700;color:#b45309&quot;&gt;PK&lt;/span&gt; &lt;b&gt;&lt;u&gt;id&lt;/u&gt;&lt;/b&gt; &lt;span style=&quot;color:#64748b&quot;&gt;: bigint unsigned&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="30" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_teacher_id" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;&lt;span style=&quot;font-size:9px;font-weight:700;color:#1d4ed8&quot;&gt;FK&lt;/span&gt; teacher_id &lt;span style=&quot;color:#64748b&quot;&gt;: bigint unsigned&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="54" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_name" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;name &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(255)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="78" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_subject" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;subject &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(255)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="102" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_class_code" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;class_code &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(40)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="126" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_course_code" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;course_code &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(20)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="150" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_credits" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;credits &lt;span style=&quot;color:#64748b&quot;&gt;: smallint unsigned&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="174" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_room" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;room &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(30)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="198" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_day_of_week" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;day_of_week &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(20)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="222" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_start_time" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;start_time &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(5)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="246" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_end_time" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;end_time &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(5)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="270" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_code" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;&lt;span style=&quot;font-size:9px;font-weight:700;color:#047857&quot;&gt;UK&lt;/span&gt; code &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(10)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="294" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_description" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;description &lt;span style=&quot;color:#64748b&quot;&gt;: text&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="318" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_created_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;created_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="342" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_updated_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;updated_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="366" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classrooms_schedule_slots" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;schedule_slots &lt;span style=&quot;color:#64748b&quot;&gt;: json&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classrooms">
+          <mxGeometry x="0" y="390" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="table_classroom_student" value="&lt;span style=&quot;font-family:Arial;font-size:13px;font-weight:700&quot;&gt;classroom_student&lt;/span&gt; &lt;span style=&quot;font-weight:400;font-size:11px;opacity:.85&quot;&gt;— Siswa di Kelas&lt;/span&gt;" style="swimlane;whiteSpace=wrap;html=1;startSize=30;horizontal=1;rounded=1;arcSize=4;collapsible=0;container=1;fillColor=#6d28d9;swimlaneFillColor=#ffffff;strokeColor=#6d28d9;strokeWidth=1.5;fontColor=#ffffff;fontSize=13;fontStyle=1;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="180" width="320" height="174" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classroom_student_id" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;&lt;span style=&quot;font-size:9px;font-weight:700;color:#b45309&quot;&gt;PK&lt;/span&gt; &lt;b&gt;&lt;u&gt;id&lt;/u&gt;&lt;/b&gt; &lt;span style=&quot;color:#64748b&quot;&gt;: bigint unsigned&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classroom_student">
+          <mxGeometry x="0" y="30" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classroom_student_classroom_id" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;&lt;span style=&quot;font-size:9px;font-weight:700;color:#1d4ed8&quot;&gt;FK&lt;/span&gt; classroom_id &lt;span style=&quot;color:#64748b&quot;&gt;: bigint unsigned&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classroom_student">
+          <mxGeometry x="0" y="54" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classroom_student_student_id" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;&lt;span style=&quot;font-size:9px;font-weight:700;color:#1d4ed8&quot;&gt;FK&lt;/span&gt; student_id &lt;span style=&quot;color:#64748b&quot;&gt;: bigint unsigned&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classroom_student">
+          <mxGeometry x="0" y="78" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classroom_student_joined_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;joined_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classroom_student">
+          <mxGeometry x="0" y="102" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classroom_student_created_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;created_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classroom_student">
+          <mxGeometry x="0" y="126" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_classroom_student_updated_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;updated_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_classroom_student">
+          <mxGeometry x="0" y="150" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="table_attendance_sessions" value="&lt;span style=&quot;font-family:Arial;font-size:13px;font-weight:700&quot;&gt;attendance_sessions&lt;/span&gt; &lt;span style=&quot;font-weight:400;font-size:11px;opacity:.85&quot;&gt;— Sesi Absensi&lt;/span&gt;" style="swimlane;whiteSpace=wrap;html=1;startSize=30;horizontal=1;rounded=1;arcSize=4;collapsible=0;container=1;fillColor=#b45309;swimlaneFillColor=#ffffff;strokeColor=#b45309;strokeWidth=1.5;fontColor=#ffffff;fontSize=13;fontStyle=1;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="660" y="640" width="320" height="318" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_sessions_id" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;&lt;span style=&quot;font-size:9px;font-weight:700;color:#b45309&quot;&gt;PK&lt;/span&gt; &lt;b&gt;&lt;u&gt;id&lt;/u&gt;&lt;/b&gt; &lt;span style=&quot;color:#64748b&quot;&gt;: bigint unsigned&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_sessions">
+          <mxGeometry x="0" y="30" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_sessions_classroom_id" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;&lt;span style=&quot;font-size:9px;font-weight:700;color:#1d4ed8&quot;&gt;FK&lt;/span&gt; classroom_id &lt;span style=&quot;color:#64748b&quot;&gt;: bigint unsigned&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_sessions">
+          <mxGeometry x="0" y="54" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_sessions_class_code" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;class_code &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(255)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_sessions">
+          <mxGeometry x="0" y="78" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_sessions_teacher_id" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;&lt;span style=&quot;font-size:9px;font-weight:700;color:#1d4ed8&quot;&gt;FK&lt;/span&gt; teacher_id &lt;span style=&quot;color:#64748b&quot;&gt;: bigint unsigned&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_sessions">
+          <mxGeometry x="0" y="102" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_sessions_title" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;title &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(255)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_sessions">
+          <mxGeometry x="0" y="126" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_sessions_session_date" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;session_date &lt;span style=&quot;color:#64748b&quot;&gt;: date&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_sessions">
+          <mxGeometry x="0" y="150" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_sessions_opens_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;opens_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_sessions">
+          <mxGeometry x="0" y="174" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_sessions_closes_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;closes_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_sessions">
+          <mxGeometry x="0" y="198" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_sessions_is_open" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;is_open &lt;span style=&quot;color:#64748b&quot;&gt;: tinyint(1)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_sessions">
+          <mxGeometry x="0" y="222" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_sessions_notes" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;notes &lt;span style=&quot;color:#64748b&quot;&gt;: text&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_sessions">
+          <mxGeometry x="0" y="246" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_sessions_created_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;created_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_sessions">
+          <mxGeometry x="0" y="270" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_sessions_updated_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;updated_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_sessions">
+          <mxGeometry x="0" y="294" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="table_attendance_records" value="&lt;span style=&quot;font-family:Arial;font-size:13px;font-weight:700&quot;&gt;attendance_records&lt;/span&gt; &lt;span style=&quot;font-weight:400;font-size:11px;opacity:.85&quot;&gt;— Kehadiran Siswa&lt;/span&gt;" style="swimlane;whiteSpace=wrap;html=1;startSize=30;horizontal=1;rounded=1;arcSize=4;collapsible=0;container=1;fillColor=#be123c;swimlaneFillColor=#ffffff;strokeColor=#be123c;strokeWidth=1.5;fontColor=#ffffff;fontSize=13;fontStyle=1;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="620" width="320" height="270" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_records_id" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;&lt;span style=&quot;font-size:9px;font-weight:700;color:#b45309&quot;&gt;PK&lt;/span&gt; &lt;b&gt;&lt;u&gt;id&lt;/u&gt;&lt;/b&gt; &lt;span style=&quot;color:#64748b&quot;&gt;: bigint unsigned&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_records">
+          <mxGeometry x="0" y="30" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_records_attendance_session_id" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;&lt;span style=&quot;font-size:9px;font-weight:700;color:#1d4ed8&quot;&gt;FK&lt;/span&gt; attendance_session_id &lt;span style=&quot;color:#64748b&quot;&gt;: bigint unsigned&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_records">
+          <mxGeometry x="0" y="54" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_records_student_id" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;&lt;span style=&quot;font-size:9px;font-weight:700;color:#1d4ed8&quot;&gt;FK&lt;/span&gt; student_id &lt;span style=&quot;color:#64748b&quot;&gt;: bigint unsigned&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_records">
+          <mxGeometry x="0" y="78" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_records_status" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;status &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(255)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_records">
+          <mxGeometry x="0" y="102" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_records_marked_by" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;marked_by &lt;span style=&quot;color:#64748b&quot;&gt;: varchar(255)&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_records">
+          <mxGeometry x="0" y="126" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_records_marked_by_user_id" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;&lt;span style=&quot;font-size:9px;font-weight:700;color:#1d4ed8&quot;&gt;FK&lt;/span&gt; marked_by_user_id &lt;span style=&quot;color:#64748b&quot;&gt;: bigint unsigned&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_records">
+          <mxGeometry x="0" y="150" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_records_notes" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;notes &lt;span style=&quot;color:#64748b&quot;&gt;: text&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_records">
+          <mxGeometry x="0" y="174" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_records_checked_in_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;checked_in_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_records">
+          <mxGeometry x="0" y="198" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_records_created_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;created_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_records">
+          <mxGeometry x="0" y="222" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="row_attendance_records_updated_at" value="&lt;span style=&quot;font-family:Arial;font-size:11px&quot;&gt;updated_at &lt;span style=&quot;color:#64748b&quot;&gt;: timestamp&lt;/span&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fillColor=#ffffff;strokeColor=#e2e8f0;fontColor=#0f172a;" vertex="1" parent="table_attendance_records">
+          <mxGeometry x="0" y="246" width="320" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_users_classrooms" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeWidth=1.5;strokeColor=#334155;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="row_users_id" target="row_classrooms_teacher_id">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_users_classrooms_start" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_users_classrooms">
+          <mxGeometry x="-0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_users_classrooms_end" value="N" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_users_classrooms">
+          <mxGeometry x="0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_users_classroom_student" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeWidth=1.5;strokeColor=#334155;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="row_users_id" target="row_classroom_student_student_id">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="240" y="30"/>
+              <mxPoint x="1400" y="30"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_users_classroom_student_start" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_users_classroom_student">
+          <mxGeometry x="-0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_users_classroom_student_end" value="N" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_users_classroom_student">
+          <mxGeometry x="0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_classrooms_classroom_student" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeWidth=1.5;strokeColor=#334155;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="row_classrooms_id" target="row_classroom_student_classroom_id">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_classrooms_classroom_student_start" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_classrooms_classroom_student">
+          <mxGeometry x="-0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_classrooms_classroom_student_end" value="N" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_classrooms_classroom_student">
+          <mxGeometry x="0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_users_attendance_sessions" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeWidth=1.5;strokeColor=#334155;exitX=1;exitY=0.7;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="row_users_id" target="row_attendance_sessions_teacher_id">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="440" y="107"/>
+              <mxPoint x="440" y="754"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_users_attendance_sessions_start" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_users_attendance_sessions">
+          <mxGeometry x="-0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_users_attendance_sessions_end" value="N" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_users_attendance_sessions">
+          <mxGeometry x="0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_classrooms_attendance_sessions" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeWidth=1.5;strokeColor=#334155;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="row_classrooms_id" target="row_attendance_sessions_classroom_id">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1020" y="96"/>
+              <mxPoint x="1020" y="706"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_classrooms_attendance_sessions_start" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_classrooms_attendance_sessions">
+          <mxGeometry x="-0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_classrooms_attendance_sessions_end" value="N" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_classrooms_attendance_sessions">
+          <mxGeometry x="0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_attendance_sessions_records" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeWidth=1.5;strokeColor=#334155;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="row_attendance_sessions_id" target="row_attendance_records_attendance_session_id">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_attendance_sessions_records_start" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_attendance_sessions_records">
+          <mxGeometry x="-0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_attendance_sessions_records_end" value="N" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_attendance_sessions_records">
+          <mxGeometry x="0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_users_records_student" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeWidth=1.5;strokeColor=#334155;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="row_users_id" target="row_attendance_records_student_id">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="40" y="102"/>
+              <mxPoint x="40" y="710"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_users_records_student_start" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_users_records_student">
+          <mxGeometry x="-0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_users_records_student_end" value="N" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_users_records_student">
+          <mxGeometry x="0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_users_records_marker" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;strokeWidth=1.5;strokeColor=#334155;exitX=1;exitY=0.15;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="row_users_id" target="row_attendance_records_marked_by_user_id">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="94"/>
+              <mxPoint x="420" y="782"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_users_records_marker_start" value="0..1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_users_records_marker">
+          <mxGeometry x="-0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_users_records_marker_end" value="N" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="edge_users_records_marker">
+          <mxGeometry x="0.85" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend" value="LRS Database E-Learning Al-Madani — PK: Primary Key · FK: Foreign Key · UK: Unique Key · 1 : N = relasi satu ke banyak" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#475569;fontFamily=Arial;" vertex="1" parent="1">
+          <mxGeometry x="80" y="1000" width="1400" height="30" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

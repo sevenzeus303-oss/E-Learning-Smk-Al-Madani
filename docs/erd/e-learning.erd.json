@@ -1,0 +1,909 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dineug/erd-editor/main/json-schema/schema.json",
+  "version": "3.0.0",
+  "settings": {
+    "originX": 434.9027,
+    "originY": 47.9176,
+    "zoomLevel": 0.32,
+    "show": 431,
+    "database": 4,
+    "databaseName": "elearning",
+    "canvasType": "ERD",
+    "language": 32768,
+    "tableNameCase": 1,
+    "columnNameCase": 1,
+    "bracketType": 8,
+    "relationshipDataTypeSync": true,
+    "columnOrder": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64
+    ],
+    "maxWidthComment": -1,
+    "lockSettings": 0
+  },
+  "doc": {
+    "tableIds": [
+      "t_users",
+      "t_classrooms",
+      "t_classroom_student",
+      "t_attendance_sessions",
+      "t_attendance_records"
+    ],
+    "relationshipIds": [
+      "rel_users_classrooms",
+      "rel_classrooms_classroom_student",
+      "rel_users_classroom_student",
+      "rel_classrooms_attendance_sessions",
+      "rel_users_attendance_sessions",
+      "rel_attendance_sessions_attendance_records",
+      "rel_users_attendance_records_student",
+      "rel_users_attendance_records_marker"
+    ],
+    "indexIds": [
+      "idx_users_email_unique",
+      "idx_classrooms_code_unique",
+      "idx_classroom_student_unique",
+      "idx_attendance_sessions_unique",
+      "idx_attendance_records_unique"
+    ]
+  },
+  "collections": {
+    "tableEntities": {
+      "t_attendance_records": {
+        "id": "t_attendance_records",
+        "name": "attendance_records",
+        "logicalName": "Kehadiran Siswa",
+        "columnIds": [
+          "c_attendance_records_id",
+          "c_attendance_records_attendance_session_id",
+          "c_attendance_records_student_id",
+          "c_attendance_records_status",
+          "c_attendance_records_marked_by",
+          "c_attendance_records_marked_by_user_id",
+          "c_attendance_records_notes",
+          "c_attendance_records_checked_in_at",
+          "c_attendance_records_created_at",
+          "c_attendance_records_updated_at"
+        ],
+        "ui": {
+          "x": 963.0762,
+          "y": 457.7436
+        }
+      },
+      "t_attendance_sessions": {
+        "id": "t_attendance_sessions",
+        "name": "attendance_sessions",
+        "logicalName": "Sesi Absensi",
+        "columnIds": [
+          "c_attendance_sessions_id",
+          "c_attendance_sessions_classroom_id",
+          "c_attendance_sessions_class_code",
+          "c_attendance_sessions_teacher_id",
+          "c_attendance_sessions_title",
+          "c_attendance_sessions_session_date",
+          "c_attendance_sessions_opens_at",
+          "c_attendance_sessions_closes_at",
+          "c_attendance_sessions_is_open",
+          "c_attendance_sessions_notes",
+          "c_attendance_sessions_created_at",
+          "c_attendance_sessions_updated_at"
+        ],
+        "ui": {
+          "x": 208.3121,
+          "y": 813.5064
+        }
+      },
+      "t_classroom_student": {
+        "id": "t_classroom_student",
+        "name": "classroom_student",
+        "logicalName": "Siswa di Kelas",
+        "columnIds": [
+          "c_classroom_student_id",
+          "c_classroom_student_classroom_id",
+          "c_classroom_student_student_id",
+          "c_classroom_student_joined_at",
+          "c_classroom_student_created_at",
+          "c_classroom_student_updated_at"
+        ],
+        "ui": {
+          "x": 1626.8343,
+          "y": 223.0519
+        }
+      },
+      "t_classrooms": {
+        "id": "t_classrooms",
+        "name": "classrooms",
+        "logicalName": "Kelas / Jadwal",
+        "columnIds": [
+          "c_classrooms_id",
+          "c_classrooms_teacher_id",
+          "c_classrooms_name",
+          "c_classrooms_subject",
+          "c_classrooms_class_code",
+          "c_classrooms_course_code",
+          "c_classrooms_credits",
+          "c_classrooms_room",
+          "c_classrooms_day_of_week",
+          "c_classrooms_start_time",
+          "c_classrooms_end_time",
+          "c_classrooms_code",
+          "c_classrooms_description",
+          "c_classrooms_created_at",
+          "c_classrooms_updated_at",
+          "c_classrooms_schedule_slots"
+        ],
+        "ui": {
+          "x": 1308.5471,
+          "y": -452.0128
+        }
+      },
+      "t_users": {
+        "id": "t_users",
+        "name": "users",
+        "logicalName": "Pengguna",
+        "columnIds": [
+          "c_users_id",
+          "c_users_name",
+          "c_users_email",
+          "c_users_role",
+          "c_users_identity_number",
+          "c_users_homeroom_class_code",
+          "c_users_email_verified_at",
+          "c_users_password",
+          "c_users_two_factor_secret",
+          "c_users_two_factor_recovery_codes",
+          "c_users_two_factor_confirmed_at",
+          "c_users_remember_token",
+          "c_users_created_at",
+          "c_users_updated_at",
+          "c_users_is_attendance_coordinator",
+          "c_users_is_schedule_manager"
+        ],
+        "ui": {
+          "x": -793.426,
+          "y": 104.9044
+        }
+      }
+    },
+    "tableColumnEntities": {
+      "c_attendance_records_attendance_session_id": {
+        "id": "c_attendance_records_attendance_session_id",
+        "tableId": "t_attendance_records",
+        "name": "attendance_session_id",
+        "comment": "FK attendance_sessions.id, ON DELETE CASCADE",
+        "dataType": "bigint unsigned",
+        "options": 8
+      },
+      "c_attendance_records_checked_in_at": {
+        "id": "c_attendance_records_checked_in_at",
+        "tableId": "t_attendance_records",
+        "name": "checked_in_at",
+        "dataType": "timestamp",
+        "options": 0
+      },
+      "c_attendance_records_created_at": {
+        "id": "c_attendance_records_created_at",
+        "tableId": "t_attendance_records",
+        "name": "created_at",
+        "dataType": "timestamp",
+        "options": 0
+      },
+      "c_attendance_records_id": {
+        "id": "c_attendance_records_id",
+        "tableId": "t_attendance_records",
+        "name": "id",
+        "comment": "Primary key, auto increment",
+        "dataType": "bigint unsigned",
+        "options": 11
+      },
+      "c_attendance_records_marked_by": {
+        "id": "c_attendance_records_marked_by",
+        "tableId": "t_attendance_records",
+        "name": "marked_by",
+        "comment": "student | teacher",
+        "dataType": "varchar(255)",
+        "default": "'student'",
+        "options": 8
+      },
+      "c_attendance_records_marked_by_user_id": {
+        "id": "c_attendance_records_marked_by_user_id",
+        "tableId": "t_attendance_records",
+        "name": "marked_by_user_id",
+        "comment": "FK users.id, ON DELETE SET NULL (nullable)",
+        "dataType": "bigint unsigned",
+        "options": 0
+      },
+      "c_attendance_records_notes": {
+        "id": "c_attendance_records_notes",
+        "tableId": "t_attendance_records",
+        "name": "notes",
+        "dataType": "text",
+        "options": 0
+      },
+      "c_attendance_records_status": {
+        "id": "c_attendance_records_status",
+        "tableId": "t_attendance_records",
+        "name": "status",
+        "comment": "present | excused | sick | absent",
+        "dataType": "varchar(255)",
+        "default": "'present'",
+        "options": 8
+      },
+      "c_attendance_records_student_id": {
+        "id": "c_attendance_records_student_id",
+        "tableId": "t_attendance_records",
+        "name": "student_id",
+        "comment": "FK users.id, ON DELETE CASCADE",
+        "dataType": "bigint unsigned",
+        "options": 8
+      },
+      "c_attendance_records_updated_at": {
+        "id": "c_attendance_records_updated_at",
+        "tableId": "t_attendance_records",
+        "name": "updated_at",
+        "dataType": "timestamp",
+        "options": 0
+      },
+      "c_attendance_sessions_class_code": {
+        "id": "c_attendance_sessions_class_code",
+        "tableId": "t_attendance_sessions",
+        "name": "class_code",
+        "comment": "Kode rombel; unik bersama session_date",
+        "dataType": "varchar(255)",
+        "options": 0
+      },
+      "c_attendance_sessions_classroom_id": {
+        "id": "c_attendance_sessions_classroom_id",
+        "tableId": "t_attendance_sessions",
+        "name": "classroom_id",
+        "comment": "FK classrooms.id, ON DELETE CASCADE",
+        "dataType": "bigint unsigned",
+        "options": 8
+      },
+      "c_attendance_sessions_closes_at": {
+        "id": "c_attendance_sessions_closes_at",
+        "tableId": "t_attendance_sessions",
+        "name": "closes_at",
+        "dataType": "timestamp",
+        "options": 0
+      },
+      "c_attendance_sessions_created_at": {
+        "id": "c_attendance_sessions_created_at",
+        "tableId": "t_attendance_sessions",
+        "name": "created_at",
+        "dataType": "timestamp",
+        "options": 0
+      },
+      "c_attendance_sessions_id": {
+        "id": "c_attendance_sessions_id",
+        "tableId": "t_attendance_sessions",
+        "name": "id",
+        "comment": "Primary key, auto increment",
+        "dataType": "bigint unsigned",
+        "options": 11
+      },
+      "c_attendance_sessions_is_open": {
+        "id": "c_attendance_sessions_is_open",
+        "tableId": "t_attendance_sessions",
+        "name": "is_open",
+        "dataType": "tinyint(1)",
+        "default": "1",
+        "options": 8
+      },
+      "c_attendance_sessions_notes": {
+        "id": "c_attendance_sessions_notes",
+        "tableId": "t_attendance_sessions",
+        "name": "notes",
+        "dataType": "text",
+        "options": 0
+      },
+      "c_attendance_sessions_opens_at": {
+        "id": "c_attendance_sessions_opens_at",
+        "tableId": "t_attendance_sessions",
+        "name": "opens_at",
+        "dataType": "timestamp",
+        "options": 0
+      },
+      "c_attendance_sessions_session_date": {
+        "id": "c_attendance_sessions_session_date",
+        "tableId": "t_attendance_sessions",
+        "name": "session_date",
+        "dataType": "date",
+        "options": 8
+      },
+      "c_attendance_sessions_teacher_id": {
+        "id": "c_attendance_sessions_teacher_id",
+        "tableId": "t_attendance_sessions",
+        "name": "teacher_id",
+        "comment": "FK users.id, ON DELETE CASCADE",
+        "dataType": "bigint unsigned",
+        "options": 8
+      },
+      "c_attendance_sessions_title": {
+        "id": "c_attendance_sessions_title",
+        "tableId": "t_attendance_sessions",
+        "name": "title",
+        "dataType": "varchar(255)",
+        "options": 8
+      },
+      "c_attendance_sessions_updated_at": {
+        "id": "c_attendance_sessions_updated_at",
+        "tableId": "t_attendance_sessions",
+        "name": "updated_at",
+        "dataType": "timestamp",
+        "options": 0
+      },
+      "c_classroom_student_classroom_id": {
+        "id": "c_classroom_student_classroom_id",
+        "tableId": "t_classroom_student",
+        "name": "classroom_id",
+        "comment": "FK classrooms.id, ON DELETE CASCADE",
+        "dataType": "bigint unsigned",
+        "options": 8
+      },
+      "c_classroom_student_created_at": {
+        "id": "c_classroom_student_created_at",
+        "tableId": "t_classroom_student",
+        "name": "created_at",
+        "dataType": "timestamp",
+        "options": 0
+      },
+      "c_classroom_student_id": {
+        "id": "c_classroom_student_id",
+        "tableId": "t_classroom_student",
+        "name": "id",
+        "comment": "Primary key, auto increment",
+        "dataType": "bigint unsigned",
+        "options": 11
+      },
+      "c_classroom_student_joined_at": {
+        "id": "c_classroom_student_joined_at",
+        "tableId": "t_classroom_student",
+        "name": "joined_at",
+        "dataType": "timestamp",
+        "default": "CURRENT_TIMESTAMP",
+        "options": 8
+      },
+      "c_classroom_student_student_id": {
+        "id": "c_classroom_student_student_id",
+        "tableId": "t_classroom_student",
+        "name": "student_id",
+        "comment": "FK users.id, ON DELETE CASCADE",
+        "dataType": "bigint unsigned",
+        "options": 8
+      },
+      "c_classroom_student_updated_at": {
+        "id": "c_classroom_student_updated_at",
+        "tableId": "t_classroom_student",
+        "name": "updated_at",
+        "dataType": "timestamp",
+        "options": 0
+      },
+      "c_classrooms_class_code": {
+        "id": "c_classrooms_class_code",
+        "tableId": "t_classrooms",
+        "name": "class_code",
+        "comment": "Kode rombel, mis. 10-RPL",
+        "dataType": "varchar(40)",
+        "options": 0
+      },
+      "c_classrooms_code": {
+        "id": "c_classrooms_code",
+        "tableId": "t_classrooms",
+        "name": "code",
+        "dataType": "varchar(10)",
+        "options": 12
+      },
+      "c_classrooms_course_code": {
+        "id": "c_classrooms_course_code",
+        "tableId": "t_classrooms",
+        "name": "course_code",
+        "dataType": "varchar(20)",
+        "options": 0
+      },
+      "c_classrooms_created_at": {
+        "id": "c_classrooms_created_at",
+        "tableId": "t_classrooms",
+        "name": "created_at",
+        "dataType": "timestamp",
+        "options": 0
+      },
+      "c_classrooms_credits": {
+        "id": "c_classrooms_credits",
+        "tableId": "t_classrooms",
+        "name": "credits",
+        "dataType": "smallint unsigned",
+        "default": "3",
+        "options": 8
+      },
+      "c_classrooms_day_of_week": {
+        "id": "c_classrooms_day_of_week",
+        "tableId": "t_classrooms",
+        "name": "day_of_week",
+        "dataType": "varchar(20)",
+        "options": 0
+      },
+      "c_classrooms_description": {
+        "id": "c_classrooms_description",
+        "tableId": "t_classrooms",
+        "name": "description",
+        "dataType": "text",
+        "options": 0
+      },
+      "c_classrooms_end_time": {
+        "id": "c_classrooms_end_time",
+        "tableId": "t_classrooms",
+        "name": "end_time",
+        "dataType": "varchar(5)",
+        "options": 0
+      },
+      "c_classrooms_id": {
+        "id": "c_classrooms_id",
+        "tableId": "t_classrooms",
+        "name": "id",
+        "comment": "Primary key, auto increment",
+        "dataType": "bigint unsigned",
+        "options": 11
+      },
+      "c_classrooms_name": {
+        "id": "c_classrooms_name",
+        "tableId": "t_classrooms",
+        "name": "name",
+        "comment": "Nama mata pelajaran / kelas",
+        "dataType": "varchar(255)",
+        "options": 8
+      },
+      "c_classrooms_room": {
+        "id": "c_classrooms_room",
+        "tableId": "t_classrooms",
+        "name": "room",
+        "dataType": "varchar(30)",
+        "options": 0
+      },
+      "c_classrooms_schedule_slots": {
+        "id": "c_classrooms_schedule_slots",
+        "tableId": "t_classrooms",
+        "name": "schedule_slots",
+        "comment": "Array slot jadwal mingguan",
+        "dataType": "json",
+        "options": 0
+      },
+      "c_classrooms_start_time": {
+        "id": "c_classrooms_start_time",
+        "tableId": "t_classrooms",
+        "name": "start_time",
+        "dataType": "varchar(5)",
+        "options": 0
+      },
+      "c_classrooms_subject": {
+        "id": "c_classrooms_subject",
+        "tableId": "t_classrooms",
+        "name": "subject",
+        "dataType": "varchar(255)",
+        "options": 0
+      },
+      "c_classrooms_teacher_id": {
+        "id": "c_classrooms_teacher_id",
+        "tableId": "t_classrooms",
+        "name": "teacher_id",
+        "comment": "FK users.id, ON DELETE CASCADE",
+        "dataType": "bigint unsigned",
+        "options": 8
+      },
+      "c_classrooms_updated_at": {
+        "id": "c_classrooms_updated_at",
+        "tableId": "t_classrooms",
+        "name": "updated_at",
+        "dataType": "timestamp",
+        "options": 0
+      },
+      "c_users_created_at": {
+        "id": "c_users_created_at",
+        "tableId": "t_users",
+        "name": "created_at",
+        "dataType": "timestamp",
+        "options": 0
+      },
+      "c_users_email": {
+        "id": "c_users_email",
+        "tableId": "t_users",
+        "name": "email",
+        "dataType": "varchar(255)",
+        "options": 12
+      },
+      "c_users_email_verified_at": {
+        "id": "c_users_email_verified_at",
+        "tableId": "t_users",
+        "name": "email_verified_at",
+        "dataType": "timestamp",
+        "options": 0
+      },
+      "c_users_homeroom_class_code": {
+        "id": "c_users_homeroom_class_code",
+        "tableId": "t_users",
+        "name": "homeroom_class_code",
+        "comment": "Kode kelas yang diwali, mis. 10-RPL",
+        "dataType": "varchar(40)",
+        "options": 0
+      },
+      "c_users_id": {
+        "id": "c_users_id",
+        "tableId": "t_users",
+        "name": "id",
+        "comment": "Primary key, auto increment",
+        "dataType": "bigint unsigned",
+        "options": 11
+      },
+      "c_users_identity_number": {
+        "id": "c_users_identity_number",
+        "tableId": "t_users",
+        "name": "identity_number",
+        "comment": "NIP (guru) / NIS (siswa)",
+        "dataType": "varchar(50)",
+        "options": 0
+      },
+      "c_users_is_attendance_coordinator": {
+        "id": "c_users_is_attendance_coordinator",
+        "tableId": "t_users",
+        "name": "is_attendance_coordinator",
+        "comment": "Koordinator absensi",
+        "dataType": "tinyint(1)",
+        "default": "0",
+        "options": 8
+      },
+      "c_users_is_schedule_manager": {
+        "id": "c_users_is_schedule_manager",
+        "tableId": "t_users",
+        "name": "is_schedule_manager",
+        "comment": "Pengelola jadwal",
+        "dataType": "tinyint(1)",
+        "default": "0",
+        "options": 8
+      },
+      "c_users_name": {
+        "id": "c_users_name",
+        "tableId": "t_users",
+        "name": "name",
+        "dataType": "varchar(255)",
+        "options": 8
+      },
+      "c_users_password": {
+        "id": "c_users_password",
+        "tableId": "t_users",
+        "name": "password",
+        "dataType": "varchar(255)",
+        "options": 8
+      },
+      "c_users_remember_token": {
+        "id": "c_users_remember_token",
+        "tableId": "t_users",
+        "name": "remember_token",
+        "dataType": "varchar(100)",
+        "options": 0
+      },
+      "c_users_role": {
+        "id": "c_users_role",
+        "tableId": "t_users",
+        "name": "role",
+        "comment": "teacher | student",
+        "dataType": "varchar(255)",
+        "default": "'student'",
+        "options": 8
+      },
+      "c_users_two_factor_confirmed_at": {
+        "id": "c_users_two_factor_confirmed_at",
+        "tableId": "t_users",
+        "name": "two_factor_confirmed_at",
+        "dataType": "timestamp",
+        "options": 0
+      },
+      "c_users_two_factor_recovery_codes": {
+        "id": "c_users_two_factor_recovery_codes",
+        "tableId": "t_users",
+        "name": "two_factor_recovery_codes",
+        "dataType": "text",
+        "options": 0
+      },
+      "c_users_two_factor_secret": {
+        "id": "c_users_two_factor_secret",
+        "tableId": "t_users",
+        "name": "two_factor_secret",
+        "dataType": "text",
+        "options": 0
+      },
+      "c_users_updated_at": {
+        "id": "c_users_updated_at",
+        "tableId": "t_users",
+        "name": "updated_at",
+        "dataType": "timestamp",
+        "options": 0
+      }
+    },
+    "relationshipEntities": {
+      "rel_attendance_sessions_attendance_records": {
+        "id": "rel_attendance_sessions_attendance_records",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "t_attendance_sessions",
+          "columnIds": [
+            "c_attendance_sessions_id"
+          ]
+        },
+        "end": {
+          "tableId": "t_attendance_records",
+          "columnIds": [
+            "c_attendance_records_attendance_session_id"
+          ]
+        }
+      },
+      "rel_classrooms_attendance_sessions": {
+        "id": "rel_classrooms_attendance_sessions",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "t_classrooms",
+          "columnIds": [
+            "c_classrooms_id"
+          ]
+        },
+        "end": {
+          "tableId": "t_attendance_sessions",
+          "columnIds": [
+            "c_attendance_sessions_classroom_id"
+          ]
+        }
+      },
+      "rel_classrooms_classroom_student": {
+        "id": "rel_classrooms_classroom_student",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "t_classrooms",
+          "columnIds": [
+            "c_classrooms_id"
+          ]
+        },
+        "end": {
+          "tableId": "t_classroom_student",
+          "columnIds": [
+            "c_classroom_student_classroom_id"
+          ]
+        }
+      },
+      "rel_users_attendance_records_marker": {
+        "id": "rel_users_attendance_records_marker",
+        "relationshipType": 4,
+        "onDelete": 8,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "t_users",
+          "columnIds": [
+            "c_users_id"
+          ]
+        },
+        "end": {
+          "tableId": "t_attendance_records",
+          "columnIds": [
+            "c_attendance_records_marked_by_user_id"
+          ]
+        }
+      },
+      "rel_users_attendance_records_student": {
+        "id": "rel_users_attendance_records_student",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "t_users",
+          "columnIds": [
+            "c_users_id"
+          ]
+        },
+        "end": {
+          "tableId": "t_attendance_records",
+          "columnIds": [
+            "c_attendance_records_student_id"
+          ]
+        }
+      },
+      "rel_users_attendance_sessions": {
+        "id": "rel_users_attendance_sessions",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "t_users",
+          "columnIds": [
+            "c_users_id"
+          ]
+        },
+        "end": {
+          "tableId": "t_attendance_sessions",
+          "columnIds": [
+            "c_attendance_sessions_teacher_id"
+          ]
+        }
+      },
+      "rel_users_classroom_student": {
+        "id": "rel_users_classroom_student",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "t_users",
+          "columnIds": [
+            "c_users_id"
+          ]
+        },
+        "end": {
+          "tableId": "t_classroom_student",
+          "columnIds": [
+            "c_classroom_student_student_id"
+          ]
+        }
+      },
+      "rel_users_classrooms": {
+        "id": "rel_users_classrooms",
+        "relationshipType": 4,
+        "onDelete": 4,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "t_users",
+          "columnIds": [
+            "c_users_id"
+          ]
+        },
+        "end": {
+          "tableId": "t_classrooms",
+          "columnIds": [
+            "c_classrooms_teacher_id"
+          ]
+        }
+      }
+    },
+    "indexEntities": {
+      "idx_attendance_records_unique": {
+        "id": "idx_attendance_records_unique",
+        "name": "attendance_records_attendance_session_id_student_id_unique",
+        "tableId": "t_attendance_records",
+        "indexColumnIds": [
+          "ic_attendance_records_attendance_session_id_student_id_unique_id",
+          "ic_attendance_records_attendance_session_id_student_id_unique_attendance_session_id",
+          "ic_attendance_records_attendance_session_id_student_id_unique_student_id"
+        ],
+        "unique": true
+      },
+      "idx_attendance_sessions_unique": {
+        "id": "idx_attendance_sessions_unique",
+        "name": "attendance_sessions_class_code_session_date_unique",
+        "tableId": "t_attendance_sessions",
+        "indexColumnIds": [
+          "ic_attendance_sessions_class_code_session_date_unique_id",
+          "ic_attendance_sessions_class_code_session_date_unique_class_code",
+          "ic_attendance_sessions_class_code_session_date_unique_session_date"
+        ],
+        "unique": true
+      },
+      "idx_classroom_student_unique": {
+        "id": "idx_classroom_student_unique",
+        "name": "classroom_student_classroom_id_student_id_unique",
+        "tableId": "t_classroom_student",
+        "indexColumnIds": [
+          "ic_classroom_student_classroom_id_student_id_unique_id",
+          "ic_classroom_student_classroom_id_student_id_unique_classroom_id",
+          "ic_classroom_student_classroom_id_student_id_unique_student_id"
+        ],
+        "unique": true
+      },
+      "idx_classrooms_code_unique": {
+        "id": "idx_classrooms_code_unique",
+        "name": "classrooms_code_unique",
+        "tableId": "t_classrooms",
+        "indexColumnIds": [
+          "ic_classrooms_code_unique_id",
+          "ic_classrooms_code_unique_code"
+        ],
+        "unique": true
+      },
+      "idx_users_email_unique": {
+        "id": "idx_users_email_unique",
+        "name": "users_email_unique",
+        "tableId": "t_users",
+        "indexColumnIds": [
+          "ic_users_email_unique_id",
+          "ic_users_email_unique_email"
+        ],
+        "unique": true
+      }
+    },
+    "indexColumnEntities": {
+      "ic_attendance_records_attendance_session_id_student_id_unique_attendance_session_id": {
+        "id": "ic_attendance_records_attendance_session_id_student_id_unique_attendance_session_id",
+        "indexId": "idx_attendance_records_unique",
+        "columnId": "c_attendance_records_attendance_session_id",
+        "orderType": 1
+      },
+      "ic_attendance_records_attendance_session_id_student_id_unique_id": {
+        "id": "ic_attendance_records_attendance_session_id_student_id_unique_id",
+        "indexId": "idx_attendance_records_unique",
+        "columnId": "c_attendance_records_id",
+        "orderType": 1
+      },
+      "ic_attendance_records_attendance_session_id_student_id_unique_student_id": {
+        "id": "ic_attendance_records_attendance_session_id_student_id_unique_student_id",
+        "indexId": "idx_attendance_records_unique",
+        "columnId": "c_attendance_records_student_id",
+        "orderType": 1
+      },
+      "ic_attendance_sessions_class_code_session_date_unique_class_code": {
+        "id": "ic_attendance_sessions_class_code_session_date_unique_class_code",
+        "indexId": "idx_attendance_sessions_unique",
+        "columnId": "c_attendance_sessions_class_code",
+        "orderType": 1
+      },
+      "ic_attendance_sessions_class_code_session_date_unique_id": {
+        "id": "ic_attendance_sessions_class_code_session_date_unique_id",
+        "indexId": "idx_attendance_sessions_unique",
+        "columnId": "c_attendance_sessions_id",
+        "orderType": 1
+      },
+      "ic_attendance_sessions_class_code_session_date_unique_session_date": {
+        "id": "ic_attendance_sessions_class_code_session_date_unique_session_date",
+        "indexId": "idx_attendance_sessions_unique",
+        "columnId": "c_attendance_sessions_session_date",
+        "orderType": 1
+      },
+      "ic_classroom_student_classroom_id_student_id_unique_classroom_id": {
+        "id": "ic_classroom_student_classroom_id_student_id_unique_classroom_id",
+        "indexId": "idx_classroom_student_unique",
+        "columnId": "c_classroom_student_classroom_id",
+        "orderType": 1
+      },
+      "ic_classroom_student_classroom_id_student_id_unique_id": {
+        "id": "ic_classroom_student_classroom_id_student_id_unique_id",
+        "indexId": "idx_classroom_student_unique",
+        "columnId": "c_classroom_student_id",
+        "orderType": 1
+      },
+      "ic_classroom_student_classroom_id_student_id_unique_student_id": {
+        "id": "ic_classroom_student_classroom_id_student_id_unique_student_id",
+        "indexId": "idx_classroom_student_unique",
+        "columnId": "c_classroom_student_student_id",
+        "orderType": 1
+      },
+      "ic_classrooms_code_unique_code": {
+        "id": "ic_classrooms_code_unique_code",
+        "indexId": "idx_classrooms_code_unique",
+        "columnId": "c_classrooms_code",
+        "orderType": 1
+      },
+      "ic_classrooms_code_unique_id": {
+        "id": "ic_classrooms_code_unique_id",
+        "indexId": "idx_classrooms_code_unique",
+        "columnId": "c_classrooms_id",
+        "orderType": 1
+      },
+      "ic_users_email_unique_email": {
+        "id": "ic_users_email_unique_email",
+        "indexId": "idx_users_email_unique",
+        "columnId": "c_users_email",
+        "orderType": 1
+      },
+      "ic_users_email_unique_id": {
+        "id": "ic_users_email_unique_id",
+        "indexId": "idx_users_email_unique",
+        "columnId": "c_users_id",
+        "orderType": 1
+      }
+    }
+  }
+}

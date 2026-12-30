@@ -1,0 +1,79 @@
+erDiagram
+    USERS ||--o{ CLASSROOMS : "mengajar"
+    CLASSROOMS ||--o{ CLASSROOM_STUDENT : "berisi siswa"
+    USERS ||--o{ CLASSROOM_STUDENT : "terdaftar sebagai siswa"
+    CLASSROOMS ||--o{ ATTENDANCE_SESSIONS : "memiliki sesi"
+    USERS ||--o{ ATTENDANCE_SESSIONS : "membuat sesi"
+    ATTENDANCE_SESSIONS ||--o{ ATTENDANCE_RECORDS : "mencatat kehadiran"
+    USERS ||--o{ ATTENDANCE_RECORDS : "sebagai siswa"
+    USERS |o--o{ ATTENDANCE_RECORDS : "menandai (nullable)"
+    USERS {
+        bigint id PK "bigint unsigned; not null; auto_increment; Primary key, auto increment"
+        varchar name "varchar(255); not null"
+        varchar email UK "varchar(255); not null"
+        varchar role "varchar(255); not null; default 'student'; teacher | student"
+        varchar identity_number "varchar(50); NIP (guru) / NIS (siswa)"
+        varchar homeroom_class_code "varchar(40); Kode kelas yang diwali, mis. 10-RPL"
+        timestamp email_verified_at
+        varchar password "varchar(255); not null"
+        text two_factor_secret
+        text two_factor_recovery_codes
+        timestamp two_factor_confirmed_at
+        varchar remember_token "varchar(100)"
+        timestamp created_at
+        timestamp updated_at
+        tinyint is_attendance_coordinator "tinyint(1); not null; default 0; Koordinator absensi"
+        tinyint is_schedule_manager "tinyint(1); not null; default 0; Pengelola jadwal"
+    }
+    CLASSROOMS {
+        bigint id PK "bigint unsigned; not null; auto_increment; Primary key, auto increment"
+        bigint teacher_id "bigint unsigned; not null; FK users.id, ON DELETE CASCADE"
+        varchar name "varchar(255); not null; Nama mata pelajaran / kelas"
+        varchar subject "varchar(255)"
+        varchar class_code "varchar(40); Kode rombel, mis. 10-RPL"
+        varchar course_code "varchar(20)"
+        smallint credits "smallint unsigned; not null; default 3"
+        varchar room "varchar(30)"
+        varchar day_of_week "varchar(20)"
+        varchar start_time "varchar(5)"
+        varchar end_time "varchar(5)"
+        varchar code UK "varchar(10); not null"
+        text description
+        timestamp created_at
+        timestamp updated_at
+        json schedule_slots "Array slot jadwal mingguan"
+    }
+    CLASSROOM_STUDENT {
+        bigint id PK "bigint unsigned; not null; auto_increment; Primary key, auto increment"
+        bigint classroom_id "bigint unsigned; not null; FK classrooms.id, ON DELETE CASCADE"
+        bigint student_id "bigint unsigned; not null; FK users.id, ON DELETE CASCADE"
+        timestamp joined_at "not null; default CURRENT_TIMESTAMP"
+        timestamp created_at
+        timestamp updated_at
+    }
+    ATTENDANCE_SESSIONS {
+        bigint id PK "bigint unsigned; not null; auto_increment; Primary key, auto increment"
+        bigint classroom_id "bigint unsigned; not null; FK classrooms.id, ON DELETE CASCADE"
+        varchar class_code "varchar(255); Kode rombel; unik bersama session_date"
+        bigint teacher_id "bigint unsigned; not null; FK users.id, ON DELETE CASCADE"
+        varchar title "varchar(255); not null"
+        date session_date "not null"
+        timestamp opens_at
+        timestamp closes_at
+        tinyint is_open "tinyint(1); not null; default 1"
+        text notes
+        timestamp created_at
+        timestamp updated_at
+    }
+    ATTENDANCE_RECORDS {
+        bigint id PK "bigint unsigned; not null; auto_increment; Primary key, auto increment"
+        bigint attendance_session_id "bigint unsigned; not null; FK attendance_sessions.id, ON DELETE CASCADE"
+        bigint student_id "bigint unsigned; not null; FK users.id, ON DELETE CASCADE"
+        varchar status "varchar(255); not null; default 'present'; present | excused | sick | absent"
+        varchar marked_by "varchar(255); not null; default 'student'; student | teacher"
+        bigint marked_by_user_id "bigint unsigned; FK users.id, ON DELETE SET NULL (nullable)"
+        text notes
+        timestamp checked_in_at
+        timestamp created_at
+        timestamp updated_at
+    }
