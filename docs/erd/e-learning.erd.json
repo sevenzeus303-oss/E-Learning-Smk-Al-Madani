@@ -2,9 +2,9 @@
   "$schema": "https://raw.githubusercontent.com/dineug/erd-editor/main/json-schema/schema.json",
   "version": "3.0.0",
   "settings": {
-    "originX": 434.9027,
-    "originY": 47.9176,
-    "zoomLevel": 0.32,
+    "originX": 322.8258,
+    "originY": 138.1158,
+    "zoomLevel": 0.89,
     "show": 431,
     "database": 4,
     "databaseName": "elearning",
@@ -71,8 +71,8 @@
           "c_attendance_records_updated_at"
         ],
         "ui": {
-          "x": 963.0762,
-          "y": 457.7436
+          "x": 786.453,
+          "y": 439.5618
         }
       },
       "t_attendance_sessions": {
