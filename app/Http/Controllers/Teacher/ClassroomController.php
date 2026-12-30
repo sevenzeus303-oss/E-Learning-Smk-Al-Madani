@@ -8,6 +8,7 @@ use App\Http\Requests\Teacher\StoreClassroomRequest;
 use App\Models\AttendanceSession;
 use App\Models\Classroom;
 use App\Models\User;
+use App\Support\ClassEnrollment;
 use App\Support\ClassGroup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -115,6 +116,8 @@ class ClassroomController extends Controller
             'code' => Classroom::generateUniqueCode(),
         ]);
 
+        ClassEnrollment::attachClassStudents($classroom);
+
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => "Kelas \"{$classroom->name}\" berhasil dibuat.",
@@ -153,6 +156,7 @@ class ClassroomController extends Controller
         Gate::authorize('update', $classroom);
 
         $validated = $request->validated();
+        $previousClassCode = $classroom->class_code;
 
         if (! empty($validated['schedule_slots'])) {
             $firstSlot = $validated['schedule_slots'][0];
@@ -166,6 +170,10 @@ class ClassroomController extends Controller
         }
 
         $classroom->update($validated);
+
+        if ($previousClassCode !== $classroom->class_code) {
+            ClassEnrollment::syncClassStudents($classroom);
+        }
 
         Inertia::flash('toast', [
             'type' => 'success',

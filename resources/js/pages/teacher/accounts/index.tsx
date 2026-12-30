@@ -72,6 +72,10 @@ type Account = {
     email_verified_at: string | null;
     created_at: string;
     taught_classrooms: TeachingClassroom[];
+    enrolled_classrooms?: {
+        id: number;
+        class_code: string | null;
+    }[];
 };
 
 type PaginationLink = {
@@ -101,6 +105,10 @@ type Props = {
         teachers: number;
         students: number;
     };
+    classGroups: {
+        class_code: string;
+        students_count: number;
+    }[];
 };
 
 type AccountForm = {
@@ -108,6 +116,7 @@ type AccountForm = {
     email: string;
     role: UserRole;
     identity_number: string;
+    class_code: string;
     password: string;
 };
 
@@ -122,6 +131,7 @@ const emptyForm: AccountForm = {
     email: '',
     role: 'student',
     identity_number: '',
+    class_code: '',
     password: 'password',
 };
 
@@ -218,6 +228,7 @@ export default function TeacherAccountsIndex({
     accounts: paginatedAccounts,
     filters,
     stats,
+    classGroups,
 }: Props) {
     const { auth } = usePage().props;
     const currentUserId = auth.user?.id;
@@ -272,6 +283,12 @@ export default function TeacherAccountsIndex({
             identity_number:
                 getValidIdentityNumber(account.role, account.identity_number) ??
                 '',
+            class_code:
+                account.role === 'student'
+                    ? (account.enrolled_classrooms?.find(
+                          (classroom) => classroom.class_code,
+                      )?.class_code ?? '')
+                    : '',
             password: '',
         });
         clearErrors();
@@ -476,9 +493,7 @@ export default function TeacherAccountsIndex({
                                     <th className="px-4 py-3">Akun</th>
                                     <th className="px-4 py-3">Peran</th>
                                     <th className="px-4 py-3">NUPTK / NIS</th>
-                                    <th className="px-4 py-3">
-                                        Mata Pelajaran
-                                    </th>
+                                    <th className="px-4 py-3">Kelas / Mapel</th>
                                     <th className="px-4 py-3">Akses Khusus</th>
                                     <th className="px-4 py-3 text-right">
                                         Aksi
@@ -551,9 +566,53 @@ export default function TeacherAccountsIndex({
                                                             }
                                                         />
                                                     ) : (
-                                                        <span className="text-xs text-slate-400">
-                                                            -
-                                                        </span>
+                                                        (() => {
+                                                            const studentClasses =
+                                                                Array.from(
+                                                                    new Set(
+                                                                        account.enrolled_classrooms
+                                                                            ?.map(
+                                                                                (
+                                                                                    classroom,
+                                                                                ) =>
+                                                                                    classroom.class_code,
+                                                                            )
+                                                                            .filter(
+                                                                                (
+                                                                                    code,
+                                                                                ): code is string =>
+                                                                                    Boolean(
+                                                                                        code,
+                                                                                    ),
+                                                                            ) ??
+                                                                            [],
+                                                                    ),
+                                                                );
+
+                                                            if (
+                                                                studentClasses.length ===
+                                                                0
+                                                            ) {
+                                                                return (
+                                                                    <span className="text-xs text-slate-400">
+                                                                        Belum
+                                                                        ada
+                                                                        kelas
+                                                                    </span>
+                                                                );
+                                                            }
+
+                                                            return (
+                                                                <Badge
+                                                                    variant="outline"
+                                                                    className="border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"
+                                                                >
+                                                                    {studentClasses.join(
+                                                                        ', ',
+                                                                    )}
+                                                                </Badge>
+                                                            );
+                                                        })()
                                                     )}
                                                 </td>
                                                 <td className="px-4 py-3">
@@ -785,6 +844,45 @@ export default function TeacherAccountsIndex({
                                     />
                                 </div>
                             </div>
+
+                            {data.role === 'student' && (
+                                <div className="grid gap-1.5">
+                                    <Label>Kelas</Label>
+                                    <Select
+                                        value={data.class_code || 'none'}
+                                        onValueChange={(value) =>
+                                            setData(
+                                                'class_code',
+                                                value === 'none' ? '' : value,
+                                            )
+                                        }
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Pilih kelas" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="none">
+                                                Belum ditentukan
+                                            </SelectItem>
+                                            {classGroups.map((group) => (
+                                                <SelectItem
+                                                    key={group.class_code}
+                                                    value={group.class_code}
+                                                >
+                                                    {group.class_code} (
+                                                    {group.students_count}{' '}
+                                                    siswa)
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <p className="text-[11px] text-slate-400">
+                                        Siswa otomatis terdaftar di seluruh mata
+                                        pelajaran kelas ini.
+                                    </p>
+                                    <InputError message={errors.class_code} />
+                                </div>
+                            )}
 
                             {!editing && (
                                 <div className="grid gap-1.5">

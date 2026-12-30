@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Teacher\StoreAccountRequest;
 use App\Http\Requests\Teacher\UpdateAccountRequest;
 use App\Models\User;
+use App\Support\ClassEnrollment;
+use App\Support\ClassGroup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -30,23 +32,31 @@ class AccountController extends Controller
         $role = $validated['role'] ?? null;
 
         $accounts = User::query()
-            ->with(['taughtClassrooms' => function ($query): void {
-                $query
-                    ->select([
-                        'id',
-                        'teacher_id',
-                        'name',
-                        'class_code',
-                        'course_code',
-                        'credits',
-                        'day_of_week',
-                        'start_time',
-                        'end_time',
-                        'schedule_slots',
-                    ])
-                    ->orderBy('class_code')
-                    ->orderBy('name');
-            }])
+            ->with([
+                'taughtClassrooms' => function ($query): void {
+                    $query
+                        ->select([
+                            'id',
+                            'teacher_id',
+                            'name',
+                            'class_code',
+                            'course_code',
+                            'credits',
+                            'day_of_week',
+                            'start_time',
+                            'end_time',
+                            'schedule_slots',
+                        ])
+                        ->orderBy('class_code')
+                        ->orderBy('name');
+                },
+                'enrolledClassrooms' => function ($query): void {
+                    $query->select([
+                        'classrooms.id',
+                        'classrooms.class_code',
+                    ]);
+                },
+            ])
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('name', 'like', "%{$search}%")
@@ -70,6 +80,7 @@ class AccountController extends Controller
                 'teachers' => User::query()->where('role', UserRole::Teacher)->count(),
                 'students' => User::query()->where('role', UserRole::Student)->count(),
             ],
+            'classGroups' => ClassGroup::all(),
         ]);
     }
 
@@ -86,6 +97,10 @@ class AccountController extends Controller
             'password' => $validated['password'],
             'email_verified_at' => now(),
         ]);
+
+        if ($role === UserRole::Student && ! empty($validated['class_code'] ?? null)) {
+            ClassEnrollment::syncStudent($user, $validated['class_code']);
+        }
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -112,6 +127,10 @@ class AccountController extends Controller
             'email' => $validated['email'],
             'identity_number' => $validated['identity_number'] ?? null,
         ]);
+
+        if ($user->isStudent() && $request->exists('class_code')) {
+            ClassEnrollment::syncStudent($user, $validated['class_code'] ?? null);
+        }
 
         Inertia::flash('toast', [
             'type' => 'success',

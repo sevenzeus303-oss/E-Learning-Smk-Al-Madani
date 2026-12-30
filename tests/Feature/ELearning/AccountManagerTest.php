@@ -302,4 +302,100 @@ class AccountManagerTest extends TestCase
 
         $this->assertTrue(Hash::check('password', $student->fresh()->password));
     }
+
+    public function test_creating_a_student_with_a_class_enrolls_them_in_class_subjects(): void
+    {
+        $manager = User::factory()->scheduleManager()->create();
+        $teacher = User::factory()->teacher()->create();
+
+        $math = Classroom::create([
+            'teacher_id' => $teacher->id,
+            'name' => 'Matematika',
+            'class_code' => '10-RPL',
+            'code' => 'MTK10RPL',
+        ]);
+        $indo = Classroom::create([
+            'teacher_id' => $teacher->id,
+            'name' => 'B. Indonesia',
+            'class_code' => '10-RPL',
+            'code' => 'BIN10RPL',
+        ]);
+
+        $this->actingAs($manager)
+            ->post(route('teacher.accounts.store'), [
+                'name' => 'Siswa Baru',
+                'email' => 'siswa.baru@smkalmadani.sch.id',
+                'role' => 'student',
+                'identity_number' => '261999',
+                'class_code' => '10-RPL',
+                'password' => 'rahasia123',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $student = User::query()->where('email', 'siswa.baru@smkalmadani.sch.id')->firstOrFail();
+
+        $this->assertEqualsCanonicalizing(
+            [$math->id, $indo->id],
+            $student->enrolledClassrooms()->pluck('classrooms.id')->all(),
+        );
+    }
+
+    public function test_updating_a_student_class_moves_their_subject_enrollment(): void
+    {
+        $manager = User::factory()->scheduleManager()->create();
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create(['name' => 'Siswa Pindah']);
+
+        $oldClassroom = Classroom::create([
+            'teacher_id' => $teacher->id,
+            'name' => 'Matematika',
+            'class_code' => '10-RPL',
+            'code' => 'MTK10RPL',
+        ]);
+        $newClassroom = Classroom::create([
+            'teacher_id' => $teacher->id,
+            'name' => 'Matematika',
+            'class_code' => '11-RPL',
+            'code' => 'MTK11RPL',
+        ]);
+        $student->enrolledClassrooms()->attach($oldClassroom->id);
+
+        $this->actingAs($manager)
+            ->patch(route('teacher.accounts.update', $student), [
+                'name' => $student->name,
+                'email' => $student->email,
+                'role' => 'student',
+                'identity_number' => $student->identity_number,
+                'class_code' => '11-RPL',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            [$newClassroom->id],
+            $student->enrolledClassrooms()->pluck('classrooms.id')->all(),
+        );
+    }
+
+    public function test_account_list_exposes_class_options_and_student_enrollment(): void
+    {
+        $manager = User::factory()->scheduleManager()->create();
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create(['name' => 'Siswa Kelas']);
+        $classroom = Classroom::create([
+            'teacher_id' => $teacher->id,
+            'name' => 'Matematika',
+            'class_code' => '10-RPL',
+            'code' => 'MTK10RPL',
+        ]);
+        $student->enrolledClassrooms()->attach($classroom->id);
+
+        $this->actingAs($manager)
+            ->get(route('teacher.accounts.index', ['q' => 'Siswa Kelas']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('classGroups', 1)
+                ->where('classGroups.0.class_code', '10-RPL')
+                ->where('accounts.data.0.enrolled_classrooms.0.class_code', '10-RPL')
+            );
+    }
 }

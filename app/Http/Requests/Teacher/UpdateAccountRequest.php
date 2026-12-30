@@ -16,12 +16,20 @@ class UpdateAccountRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
+        $data = [
             'email' => is_string($this->email) ? strtolower(trim($this->email)) : $this->email,
             'identity_number' => is_string($this->identity_number) && trim($this->identity_number) !== ''
                 ? trim($this->identity_number)
                 : null,
-        ]);
+        ];
+
+        if ($this->exists('class_code')) {
+            $data['class_code'] = is_string($this->class_code) && trim($this->class_code) !== ''
+                ? trim($this->class_code)
+                : null;
+        }
+
+        $this->merge($data);
     }
 
     /**
@@ -47,6 +55,7 @@ class UpdateAccountRequest extends FormRequest
                 'max:50',
                 Rule::unique('users', 'identity_number')->ignore($user),
             ],
+            'class_code' => ['nullable', 'string', 'max:40', Rule::exists('classrooms', 'class_code')],
         ];
     }
 }
