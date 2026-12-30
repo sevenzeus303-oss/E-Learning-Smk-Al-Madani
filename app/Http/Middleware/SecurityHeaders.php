@@ -18,7 +18,7 @@ class SecurityHeaders
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        $response->headers->set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
 
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -35,9 +35,33 @@ class SecurityHeaders
      */
     private function contentSecurityPolicy(): string
     {
-        $devOrigins = app()->environment('local')
-            ? ' http://localhost:5173 http://127.0.0.1:5173 ws://localhost:5173 ws://127.0.0.1:5173'
-            : '';
+        $devOrigins = '';
+
+        if (app()->environment('local')) {
+            $origins = [
+                'http://localhost:5173',
+                'http://127.0.0.1:5173',
+                'http://[::1]:5173',
+                'ws://localhost:5173',
+                'ws://127.0.0.1:5173',
+                'ws://[::1]:5173',
+            ];
+
+            $hotFile = public_path('hot');
+            if (is_file($hotFile)) {
+                $hotUrl = trim((string) @file_get_contents($hotFile));
+                $parts = parse_url($hotUrl);
+                if (is_array($parts) && isset($parts['scheme'], $parts['host'])) {
+                    $port = isset($parts['port']) ? ':'.$parts['port'] : '';
+                    $httpOrigin = $parts['scheme'].'://'.$parts['host'].$port;
+                    $wsScheme = $parts['scheme'] === 'https' ? 'wss' : 'ws';
+                    $origins[] = $httpOrigin;
+                    $origins[] = $wsScheme.'://'.$parts['host'].$port;
+                }
+            }
+
+            $devOrigins = ' '.implode(' ', array_values(array_unique($origins)));
+        }
 
         $directives = [
             "default-src 'self'",

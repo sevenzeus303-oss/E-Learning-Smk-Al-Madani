@@ -10,7 +10,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
-use ZipArchive;
 
 class AttendanceCoordinatorTest extends TestCase
 {
@@ -192,14 +191,10 @@ class AttendanceCoordinatorTest extends TestCase
 
         $response->assertOk();
 
-        $path = tempnam(sys_get_temp_dir(), 'recap-test-');
-        file_put_contents($path, $response->getContent());
-
-        $zip = new ZipArchive;
-        $this->assertTrue($zip->open($path) === true);
-        $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
-        $zip->close();
-        unlink($path);
+        $content = $response->getContent();
+        $this->assertIsString($content);
+        $entries = \Tests\Unit\AttendanceRecapExporterTest::extractZipEntries($content);
+        $sheet = $entries['xl/worksheets/sheet1.xml'] ?? null;
 
         $this->assertIsString($sheet);
         $this->assertStringContainsString('Ahmad', $sheet);

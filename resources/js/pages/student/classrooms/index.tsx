@@ -8,11 +8,13 @@ import {
     GraduationCap,
     Monitor,
     Printer,
-    ScanBarcode,
+    QrCode,
     User,
     Zap,
 } from 'lucide-react';
+import { ScheduleColorLegend } from '@/components/schedule-color-legend';
 import { Button } from '@/components/ui/button';
+import { resolveScheduleTheme } from '@/lib/schedule-theme';
 import studentAttendance from '@/routes/student/attendance';
 import studentSchedule from '@/routes/student/schedule';
 import type { ClassroomSummary } from '@/types/elearning';
@@ -199,9 +201,9 @@ export default function StudentClassroomsIndex({
 
     return (
         <>
-            <Head title="Jadwal Mata Pelajaran | Sistem Absensi SMK Al-Madani" />
+            <Head title="Jadwal Mata Pelajaran | Sistem Absensi SMKS Al-Madani" />
 
-            <div className="flex flex-1 flex-col gap-7 p-4 sm:p-6">
+            <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
                 {/* Page Header */}
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
@@ -213,7 +215,7 @@ export default function StudentClassroomsIndex({
                         </div>
                         <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
                             Daftar jadwal mata pelajaran aktif yang Anda ikuti
-                            pada semester ini di SMK Al-Madani.
+                            pada semester ini di SMKS Al-Madani.
                         </p>
                     </div>
 
@@ -235,6 +237,8 @@ export default function StudentClassroomsIndex({
                         </Button>
                     </div>
                 </div>
+
+                <ScheduleColorLegend />
 
                 {/* Section 1: Jadwal Hari Ini */}
                 <section className="space-y-4">
@@ -274,17 +278,17 @@ export default function StudentClassroomsIndex({
                     <div className="flex items-center justify-between">
                         <div>
                             <div className="flex items-center gap-2">
-                                <Calendar className="size-4 text-rose-600" />
-                                <h2 className="text-base font-bold text-rose-800 dark:text-rose-300">
+                                <Calendar className="size-4 text-blue-600 dark:text-blue-400" />
+                                <h2 className="text-base font-bold text-slate-800 dark:text-white">
                                     Jadwal Mata Pelajaran Hari Lainnya
                                 </h2>
                             </div>
-                            <p className="text-xs text-slate-400">
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
                                 Daftar pembelajaran rutin mingguan untuk hari
                                 selain hari ini.
                             </p>
                         </div>
-                        <span className="rounded-full bg-rose-600 px-3 py-1 text-[11px] font-bold text-white">
+                        <span className="rounded-full bg-[#1e40af] px-3 py-1 text-[11px] font-bold text-white">
                             {otherSubjectCount} Mata Pelajaran
                         </span>
                     </div>
@@ -379,43 +383,75 @@ function DayScheduleCard({
             <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                 {dayGroup.subjects.map((subject) => {
                     const isPractice = isPracticeSubject(subject.name);
+                    const theme = resolveScheduleTheme({
+                        teacherName: subject.teacherName,
+                        subjectName: subject.name,
+                        courseCode: subject.courseCode,
+                    });
 
                     return (
                         <li
                             key={subject.key}
-                            className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-center md:justify-between"
+                            className="relative flex flex-col gap-3 py-4 pr-5 pl-6 transition hover:bg-slate-50/70 md:flex-row md:items-center md:justify-between dark:hover:bg-slate-800/40"
                         >
-                            <div className="flex items-start gap-4">
+                            {/* Thin vertical official Excel color accent strip */}
+                            <span
+                                aria-hidden="true"
+                                className="absolute top-3 bottom-3 left-2.5 w-1 rounded-full ring-1 ring-black/10 dark:ring-white/15"
+                                style={{ backgroundColor: theme.hex }}
+                            />
+
+                            <div className="flex items-start gap-3.5 sm:gap-4">
                                 <div className="w-28 shrink-0">
-                                    <div className="space-y-0.5 text-xs font-bold text-emerald-600">
+                                    <div className="space-y-0.5 text-xs font-bold text-slate-800 dark:text-slate-100">
                                         {subject.slots.map((slot) => (
                                             <div key={slot.id}>
                                                 {slot.start}-{slot.end}
                                             </div>
                                         ))}
                                     </div>
-                                    <div className="mt-1 text-[10px] font-semibold text-slate-400">
+                                    <div className="mt-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                                         {subject.totalCredits} JP
                                     </div>
                                 </div>
 
+                                <span
+                                    className={`mt-0.5 hidden size-9 shrink-0 items-center justify-center rounded-xl sm:flex ${theme.iconBoxClass}`}
+                                >
+                                    <BookOpen className="size-4" />
+                                </span>
+
                                 <div className="min-w-0">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <h4 className="text-sm font-extrabold tracking-tight text-slate-800 uppercase dark:text-white">
+                                        <h4 className="text-sm font-extrabold tracking-tight text-slate-900 uppercase dark:text-white">
                                             {subject.name}
                                         </h4>
                                         <span
+                                            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase ${theme.badgeClass}`}
+                                            title={`${theme.label} (${theme.hex})`}
+                                        >
+                                            <span
+                                                className={`size-2 shrink-0 rounded-full ${theme.swatchRingClass}`}
+                                                style={{
+                                                    backgroundColor: theme.hex,
+                                                }}
+                                            />
+                                            <span>
+                                                {theme.code === 'BL'
+                                                    ? 'BL/BK'
+                                                    : theme.code}
+                                            </span>
+                                        </span>
+                                        <span
                                             className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                                                 isPractice
-                                                    ? 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300'
-                                                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                                                    ? 'bg-violet-100 text-violet-800 dark:bg-violet-950/80 dark:text-violet-300'
+                                                    : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                                             }`}
                                         >
                                             {isPractice
-                                                ? 'Kelas Praktek'
-                                                : isToday
-                                                  ? 'Kelas Gabung'
-                                                  : 'Kelas Teori'}
+                                                ? 'Kelas Praktik'
+                                                : 'Kelas Teori'}
                                         </span>
                                     </div>
                                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
@@ -431,14 +467,18 @@ function DayScheduleCard({
                                 </div>
                             </div>
 
-                            <div className="flex shrink-0 flex-col gap-1 pl-32 text-[11px] text-slate-600 md:items-end md:pl-0 md:text-right dark:text-slate-300">
-                                <span className="flex items-center gap-1.5 font-semibold">
+                            <div className="flex shrink-0 flex-col gap-1 pl-31.5 text-[11px] text-slate-600 sm:pl-44.5 md:items-end md:pl-0 md:text-right dark:text-slate-300">
+                                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
+                                    <span
+                                        className={`size-2 shrink-0 rounded-full ${theme.swatchRingClass}`}
+                                        style={{ backgroundColor: theme.hex }}
+                                    />
                                     <User className="size-3.5 text-slate-400" />
-                                    {subject.teacherName}
+                                    <span>{subject.teacherName}</span>
                                 </span>
-                                <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                                <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
                                     <Monitor className="size-3.5 text-slate-400" />
-                                    {subject.room ?? '-'}
+                                    <span>{subject.room ?? '-'}</span>
                                 </span>
                             </div>
                         </li>
@@ -447,13 +487,13 @@ function DayScheduleCard({
             </ul>
 
             {showAttendanceButton && (
-                <div className="px-5 pt-2 pb-5">
+                <div className="border-t border-slate-100 px-5 pt-4 pb-5 dark:border-slate-800">
                     <Link
                         href={studentAttendance.index()}
                         className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#168a53] py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#137546]"
                     >
-                        <ScanBarcode className="size-4" />
-                        Tunjukkan Barcode Absensi
+                        <QrCode className="size-4" />
+                        Tunjukkan QR Code Absensi
                     </Link>
                 </div>
             )}
